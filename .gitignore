@@ -1,0 +1,15 @@
+# Raw genealogy data (never commit personal family data)
+data/*
+!data/.gitkeep
+*.ged
+*.gedcom
+
+# Generated outputs
+output/
+dist/
+
+# Dependencies & environment
+node_modules/
+.env
+.DS_Store
+Thumbs.db
