@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { decodeGedcomBuffer } from './encoding.js';
 import { normalizeGedcom } from './normalizer.js';
 import { parseGedcom } from './parser.js';
 import { applyPrivacyFilter } from './privacy.js';
@@ -42,7 +43,8 @@ function main(): void {
     process.exit(1);
   }
 
-  const raw = readFileSync(inputPath, 'utf8');
+  const rawBytes = readFileSync(inputPath);
+  const { text: raw, detectedEncoding } = decodeGedcomBuffer(rawBytes);
   const ast = parseGedcom(raw);
 
   const hasHead = ast.some((n) => n.tag === 'HEAD');
@@ -59,7 +61,7 @@ function main(): void {
   const modes: PrivacyMode[] = ['full', 'redact', 'exclude'];
   let allValid = true;
 
-  console.log(`Validating GEDCOM: ${inputPath}`);
+  console.log(`Validating GEDCOM: ${inputPath} (${detectedEncoding})`);
   console.log(
     `Parsed AST: ${ast.length} top-level records (${Object.keys(rawModel.individuals).length} INDI, ${Object.keys(rawModel.families).length} FAM, ${Object.keys(rawModel.sources).length} SOUR, ${Object.keys(rawModel.media).length} OBJE)`
   );

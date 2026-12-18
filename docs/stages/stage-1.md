@@ -8,7 +8,8 @@ Stage 1 establishes the TypeScript (Node.js ESM) foundation and produces `output
 
 ## Implemented Capabilities
 
-### 1. GEDCOM 5.5.1 Parser ([src/parser.ts](../../src/parser.ts))
+### 1. Encoding Decoder & GEDCOM 5.5.1 Parser ([src/encoding.ts](../../src/encoding.ts), [src/parser.ts](../../src/parser.ts))
+- Automatically detects and decodes **UTF-8** (with/without BOM), **UTF-16 LE/BE**, **Windows-1252 / ANSI**, **ISO-8859-1**, **Macintosh**, **ASCII**, and legacy GEDCOM **ANSEL** (including combining diacritics) via BOM and `1 CHAR` header inspection.
 - Strips UTF-8 BOM (`\uFEFF`) and handles `\r\n`, `\n`, and `\r` line endings.
 - Resolves `CONT` (newline continuation) and `CONC` (direct concatenation) at any nesting level.
 - Unescapes GEDCOM literal `@@` to `@` (e.g., email addresses) while preserving `@XREF@` pointers.

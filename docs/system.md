@@ -4,12 +4,12 @@
 
 ## Overview
 
-Genealogy Studio transforms a raw GEDCOM 5.5.1 (`.ged`) export—preserving Danish characters (`æøå`) and MyHeritage custom tags—into a normalized JSON model and a suite of presentable outputs across five stages:
+Genealogy Studio transforms a raw GEDCOM 5.5 / 5.5.1 (`.ged`) export—supporting UTF-8 and legacy encodings (UTF-16, Windows-1252, ANSEL), European/Unicode characters, and vendor custom tags—into a normalized JSON model and a suite of presentable outputs across five stages:
 
 | Stage | Purpose | Status | Details |
 | --- | --- | --- | --- |
 | **Stage 1** | Core Parser, Normalized Model, Privacy Filter & Data Quality Report | Complete | [Stage 1 Release Notes](stages/stage-1.md) |
-| **Stage 2** | Printable Family Book (HTML → PDF via Playwright) | Planned | — |
+| **Stage 2** | Printable Family Book (Self-contained HTML + Print CSS → Browser PDF) | Planned | — |
 | **Stage 3** | Visual Charts & Posters (SVG / PDF) | Planned | — |
 | **Stage 4** | Interactive Static Family Website | Planned | — |
 | **Stage 5** | Slide Decks & Branch Stories | Planned | — |
@@ -26,6 +26,7 @@ genealogy-studio/
 ├── output/                # Generated artifacts: model.json, report.md (git-ignored)
 ├── src/
 │   ├── types.ts           # Normalized FamilyTreeModel & GEDCOM AST interfaces
+│   ├── encoding.ts        # File encoding detector & decoder (UTF-8/16, ANSI, ANSEL)
 │   ├── parser.ts          # GEDCOM 5.5.1 parser (BOM, CONT/CONC, @@, _ tags)
 │   ├── dates.ts           # Structured GEDCOM date parser & range comparators
 │   ├── normalizer.ts      # AST -> FamilyTreeModel normalizer
@@ -38,6 +39,7 @@ genealogy-studio/
 └── test/
     ├── fixtures/
     │   └── synthetic.ts   # Shared synthetic GEDCOM fixtures (no private data)
+    ├── encoding.test.ts   # Multi-encoding decoder tests (UTF-8/16, ANSI, ANSEL)
     ├── parser.test.ts     # GEDCOM 5.5.1 parser tests
     ├── dates.test.ts      # Structured date parser & comparator tests
     ├── normalizer.test.ts # AST -> FamilyTreeModel normalizer tests
@@ -51,6 +53,7 @@ genealogy-studio/
 ```text
 data/*.ged
   │
+  ▼  decodeGedcomBuffer()   [src/encoding.ts]
   ▼  parseGedcom()          [src/parser.ts]
 GedcomNode[] (AST)
   │
@@ -72,7 +75,7 @@ All downstream stages consume `FamilyTreeModel` (defined in [src/types.ts](../sr
 - **`individuals`**: Map of `id -> Individual` (`names[]` with `given`, `surname`, `marriedName`, `formerName`; `sex`; `birth`, `death`, `burial`; `events[]`; `attributes[]`; `familyIdsAsSpouse[]`; `familyIdsAsChild[]`; `mediaIds[]`; `noteIds[]`; `inlineNotes[]`; `sources[]`; `customFields`; `isLiving`; `livingReason`).
 - **`families`**: Map of `id -> Family` (`husbandId?`, `wifeId?`, `childrenIds[]`, `events[]`, `mediaIds[]`, `noteIds[]`, `inlineNotes[]`, `sources[]`, `customFields`).
 - **`sources`**: Map of `id -> Source` (`title`, `author`, `publication`, `repository`, `text`, `mediaIds[]`, `noteIds[]`, `inlineNotes[]`, `customFields`).
-- **`media`**: Map of `id -> MediaObject` (both top-level `0 @O...@ OBJE` and inline `1 OBJE` records, including MyHeritage `_PRIM`, `_ALBUM`, `_PHOTO_RIN`, `_FILESIZE`, `_POSITION`, `_DATE`, `_PLACE`).
+- **`media`**: Map of `id -> MediaObject` (both top-level `0 @O...@ OBJE` and inline `1 OBJE` records, plus vendor photo/media custom tags such as `_PRIM`, `_ALBUM`, `_PHOTO_RIN`, `_FILESIZE`, `_POSITION`, `_DATE`, `_PLACE`).
 - **`notes`**: Map of `id -> NoteRecord` (top-level `0 @N...@ NOTE` records).
 
 ## Privacy Model

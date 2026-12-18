@@ -24,4 +24,23 @@ describe('GEDCOM Normalizer', () => {
     const i2 = model.individuals['I2'];
     assert.equal(i2.names[0].marriedName, 'Lindbæk');
   });
+
+  it('preserves diverse European UTF-8 characters (German, French, Polish, Spanish)', () => {
+    const euroGed = `0 HEAD
+1 GEDC
+2 VERS 5.5.1
+1 CHAR UTF-8
+0 @I10@ INDI
+1 NAME René-François /Müller-García/
+1 BIRT
+2 PLAC Łódź, Straße der Einheit, Zürich
+0 TRLR`;
+
+    const model = normalizeGedcom(parseGedcom(euroGed));
+    const ind = model.individuals['I10'];
+    assert.equal(ind.names[0].full, 'René-François Müller-García');
+    assert.equal(ind.names[0].given, 'René-François');
+    assert.equal(ind.names[0].surname, 'Müller-García');
+    assert.equal(ind.birth?.place, 'Łódź, Straße der Einheit, Zürich');
+  });
 });

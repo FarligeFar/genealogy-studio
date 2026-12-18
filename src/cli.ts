@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { decodeGedcomBuffer } from './encoding.js';
 import { normalizeGedcom } from './normalizer.js';
 import { parseGedcom } from './parser.js';
 import { applyPrivacyFilter } from './privacy.js';
@@ -66,7 +67,8 @@ function main(): void {
   const inputPath = resolve(values.input);
   const outDir = resolve(values['out-dir']);
 
-  const rawGedcom = readFileSync(inputPath, 'utf8');
+  const rawBytes = readFileSync(inputPath);
+  const { text: rawGedcom, detectedEncoding } = decodeGedcomBuffer(rawBytes);
   const ast = parseGedcom(rawGedcom);
   const rawModel = normalizeGedcom(ast);
   const filteredModel = applyPrivacyFilter(rawModel, {
@@ -87,7 +89,7 @@ function main(): void {
   writeFileSync(modelPath, JSON.stringify(filteredModel, null, 2), 'utf8');
   writeFileSync(reportPath, reportMd, 'utf8');
 
-  console.log(`Parsed: ${inputPath}`);
+  console.log(`Parsed: ${inputPath} (${detectedEncoding})`);
   console.log(`Privacy mode: ${privacyMode} (ref year ${referenceYear}, max age ${maxLivingAge})`);
   console.log(
     `Records: ${quality.stats.individualsCount} individuals, ${quality.stats.familiesCount} families, ${quality.stats.sourcesCount} sources, ${quality.stats.mediaCount} media`
