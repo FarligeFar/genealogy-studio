@@ -8,6 +8,44 @@ Turn a GEDCOM (`.ged`) family history export into presentable materials through 
 4. **Stage 4 — Interactive Family Website (Static Site):** Searchable profiles, tree navigation, timelines, and parish/place maps.
 5. **Stage 5 — Slides & Branch Stories:** Curated presentations for family gatherings.
 
+## Documentation
+
+- [System Documentation](docs/system.md) — Top-level architecture, `output/model.json` schema, and privacy model
+- [Stage 1 Release Notes](docs/stages/stage-1.md) — Parser, date handling, quality checks, and CLI details
+
 ## Setup
 
-Place your `.ged` file in `data/` (git-ignored by default so private family data is never committed).
+Place your `.ged` file in `data/` (git-ignored by default so private family data is never committed), then install dependencies:
+
+```bash
+npm install
+```
+
+## Stage 1 Usage
+
+Run the modular test suite (synthetic fixtures):
+
+```bash
+npm test
+```
+
+Validate that a specific `.ged` file parses cleanly and passes data model integrity checks across all privacy modes:
+
+```bash
+npm run validate -- data/18-12-2026.ged
+```
+
+Parse a GEDCOM file into `output/model.json` and `output/report.md` (defaults to `data/18-12-2026.ged` with `--privacy redact`):
+
+```bash
+npm run stage1
+```
+
+Or pass custom CLI options:
+
+```bash
+node dist/src/cli.js --input data/18-12-2026.ged --out-dir output --privacy redact --max-age 110 --full-report
+```
+
+- `--privacy`: `full` (keep all data), `redact` (mask living individuals as `"Living"` while preserving family links), or `exclude` (omit living individuals and prune living-only media).
+- `--full-report`: emit all quality check items in `output/report.md` instead of capping each section at 50 items.
