@@ -12,6 +12,15 @@ export function escapeHtml(text: string): string {
     .replace(/'/g, '&#39;');
 }
 
+function linkifyEscaped(escapedText: string): string {
+  return escapedText.replace(/https?:\/\/[^\s<>"']+/g, (match) => {
+    // Strip common trailing punctuation outside the URL
+    const trimmed = match.replace(/[.,;:!?)]+$/, '');
+    const trailing = match.slice(trimmed.length);
+    return `<a href="${trimmed}" target="_blank" rel="noopener">${trimmed}</a>${trailing}`;
+  });
+}
+
 function renderCitations(nums: number[]): string {
   if (nums.length === 0) return '';
   return `<sup class="cites">${nums.map((n) => `<a href="#source-${n}">[${n}]</a>`).join('')}</sup>`;
@@ -46,7 +55,7 @@ function renderPersonCard(
       ? `<ul class="facts">${bio.facts
           .map(
             (f) =>
-              `<li><strong>${escapeHtml(f.label)}:</strong> ${escapeHtml(f.text)}${renderCitations(f.citations)}</li>`
+              `<li><strong>${escapeHtml(f.label)}:</strong> ${linkifyEscaped(escapeHtml(f.text))}${renderCitations(f.citations)}</li>`
           )
           .join('')}</ul>`
       : '';
@@ -60,13 +69,13 @@ function renderPersonCard(
                 ? personLink(fam.spouseId, fam.spouseName)
                 : escapeHtml(fam.spouseName)
               : escapeHtml(locale.bio.unknown);
-            const marrPart = fam.marriageText ? ` (${escapeHtml(fam.marriageText)})` : '';
+            const marrPart = fam.marriageText ? ` (${linkifyEscaped(escapeHtml(fam.marriageText))})` : '';
             const otherFamEventsPart =
               fam.otherEvents.length > 0
                 ? fam.otherEvents
                     .map(
                       (fe) =>
-                        `<div class="children"><strong>${escapeHtml(fe.label)}:</strong> ${escapeHtml(fe.text)}</div>`
+                        `<div class="children"><strong>${escapeHtml(fe.label)}:</strong> ${linkifyEscaped(escapeHtml(fe.text))}</div>`
                     )
                     .join('')
                 : '';
@@ -87,7 +96,7 @@ function renderPersonCard(
   const notesHtml =
     bio.notes.length > 0
       ? `<div class="notes">${bio.notes
-          .map((n) => `<p>${escapeHtml(n).replace(/\n/g, '<br />')}</p>`)
+          .map((n) => `<p>${linkifyEscaped(escapeHtml(n)).replace(/\n/g, '<br />')}</p>`)
           .join('')}</div>`
       : '';
 

@@ -1,4 +1,5 @@
 import { isDateStrictlyBefore } from './dates.js';
+import { normalizePlaceKey } from './text.js';
 import { FamilyTreeModel, GedcomDate, Individual } from './types.js';
 
 export interface DateIssue {
@@ -64,28 +65,6 @@ function normalizeNameForDup(name: string): string {
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-}
-
-const PLACE_ALIASES: Array<[RegExp, string]> = [
-  [/\b(danmark|dk)\b/g, 'denmark'],
-  [/\bcopenhagen\b/g, 'københavn'],
-  [/\bsverige\b/g, 'sweden'],
-  [/\bnorge\b/g, 'norway'],
-  [/\btyskland\b/g, 'germany'],
-];
-
-function normalizePlaceKey(place: string): string {
-  let key = place
-    .toLowerCase()
-    .replace(/\s*,\s*/g, ', ')
-    .replace(/[.,;:\-]+$/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-  for (const [pattern, replacement] of PLACE_ALIASES) {
-    key = key.replace(pattern, replacement);
-  }
-  return key;
 }
 
 function collectAllDates(model: FamilyTreeModel): Array<{ recordId: string; label: string; date: GedcomDate }> {

@@ -11,7 +11,7 @@ export interface PrivacyOptions {
 }
 
 /**
- * Determine whether an individual should be treated as living.
+ * Determine whether an individual should be treated as living based on their own record.
  * Rules: explicit `DEAT`/`BURI`/`CREM` -> deceased; age > `maxLivingAge` -> deceased;
  * recent birth or unknown birth without death record -> living (conservative default).
  */
@@ -45,6 +45,132 @@ export function evaluateLivingStatus(
 }
 
 /**
+ * Infer deceased status for historical ancestors whose own birth/death dates are missing
+ * (e.g., parents of someone born in 1712 or spouse of someone born in 1688).
+ * Never overrides an individual who has a known recent birth date.
+ */
+function inferLivingStatuses(
+  model: FamilyTreeModel,
+  referenceYear: number,
+  maxLivingAge: number
+): Map<string, { isLiving: boolean; reason: string }> {
+  const cutoffYear = referenceYear - maxLivingAge;
+  const statuses = new Map<string, { isLiving: boolean; reason: string }>();
+
+  for (const [id, ind] of Object.entries(model.individuals)) {
+    statuses.set(id, evaluateLivingStatus(ind, referenceYear, maxLivingAge));
+  }
+
+  const earliestEventYear = (ind: Individual): number | undefined => {
+    let min: number | undefined;
+    for (const ev of [...ind.events, ...ind.attributes]) {
+      const y = ev.date?.year;
+      if (y !== undefined && (min === undefined || y < min)) min = y;
+    }
+    return min;
+  };
+
+  const earliestFamilyActivityYear = (ind: Individual): number | undefined => {
+    let min = earliestEventYear(ind);
+    for (const famId of ind.familyIdsAsSpouse) {
+      const fam = model.families[famId];
+      if (!fam) continue;
+      for (const ev of fam.events) {
+        const y = ev.date?.year;
+        if (y !== undefined && (min === undefined || y < min)) min = y;
+      }
+      for (const gcid of fam.childrenIds) {
+        const gcBirth = model.individuals[gcid]?.birth?.date?.year;
+        if (gcBirth !== undefined && (min === undefined || gcBirth < min)) min = gcBirth;
+      }
+    }
+    return min;
+  };
+
+  // Iterative pass so parents/grandparents of newly classified historical ancestors resolve too
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const [id, ind] of Object.entries(model.individuals)) {
+      const current = statuses.get(id)!;
+      if (!current.isLiving || current.reason !== 'no_death_record_unknown_birth') continue;
+
+      // 1. Own historical non-birth event before cutoffYear
+      const firstEv = earliestEventYear(ind);
+      if (firstEv !== undefined && firstEv < cutoffYear) {
+        statuses.set(id, { isLiving: false, reason: `historical_event_before_${cutoffYear}` });
+        changed = true;
+        continue;
+      }
+
+      // 2. Family-based inference (spouse families: marriage, children, spouse birth year)
+      let inferredReason: string | undefined;
+      for (const famId of ind.familyIdsAsSpouse) {
+        const fam = model.families[famId];
+        if (!fam) continue;
+
+        for (const ev of fam.events) {
+          if (ev.date?.year !== undefined && ev.date.year < cutoffYear + 15) {
+            inferredReason = `family_event_before_${cutoffYear + 15}`;
+            break;
+          }
+        }
+        if (inferredReason) break;
+
+        for (const cid of fam.childrenIds) {
+          const child = model.individuals[cid];
+          const childBirth = child?.birth?.date?.year;
+          if (childBirth !== undefined && childBirth < cutoffYear + 12) {
+            inferredReason = 'parent_of_historical_child';
+            break;
+          }
+          if (child && statuses.get(cid)?.isLiving === false && childBirth === undefined) {
+            const childFirstEv = earliestFamilyActivityYear(child);
+            if (childFirstEv !== undefined && childFirstEv < cutoffYear + 24) {
+              inferredReason = 'parent_of_historical_child';
+              break;
+            }
+          }
+        }
+        if (inferredReason) break;
+
+        const spouseId = fam.husbandId === id ? fam.wifeId : fam.husbandId;
+        const spouse = spouseId ? model.individuals[spouseId] : undefined;
+        const spouseBirth = spouse?.birth?.date?.year;
+        if (spouseBirth !== undefined && spouseBirth < cutoffYear - 25) {
+          inferredReason = 'spouse_of_historical_person';
+          break;
+        }
+      }
+
+      // 3. Child of a very early ancestor (parent born >80 years before cutoff)
+      if (!inferredReason) {
+        for (const famId of ind.familyIdsAsChild) {
+          const fam = model.families[famId];
+          if (!fam) continue;
+          for (const pid of [fam.husbandId, fam.wifeId]) {
+            if (!pid) continue;
+            const pBirth = model.individuals[pid]?.birth?.date?.year;
+            if (pBirth !== undefined && pBirth < cutoffYear - 80) {
+              inferredReason = 'child_of_historical_parent';
+              break;
+            }
+          }
+          if (inferredReason) break;
+        }
+      }
+
+      if (inferredReason) {
+        statuses.set(id, { isLiving: false, reason: inferredReason });
+        changed = true;
+      }
+    }
+  }
+
+  return statuses;
+}
+
+/**
  * Apply privacy filtering (`full` | `redact` | `exclude`) to a FamilyTreeModel.
  * Always annotates `isLiving` and `livingReason` on individuals.
  * Returns a new model (does not mutate the input model).
@@ -57,11 +183,12 @@ export function applyPrivacyFilter(
   const maxLivingAge = options.maxLivingAge ?? 110;
   const mode = options.mode;
 
+  const statuses = inferLivingStatuses(model, referenceYear, maxLivingAge);
   const individuals: Record<string, Individual> = {};
   const excludedIds = new Set<string>();
 
   for (const [id, ind] of Object.entries(model.individuals)) {
-    const { isLiving, reason } = evaluateLivingStatus(ind, referenceYear, maxLivingAge);
+    const { isLiving, reason } = statuses.get(id)!;
 
     if (mode === 'exclude' && isLiving) {
       excludedIds.add(id);

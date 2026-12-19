@@ -97,10 +97,13 @@ All downstream stages consume `FamilyTreeModel` (defined in [src/types.ts](../sr
 
 ## Privacy Model
 
-Every individual is evaluated by `evaluateLivingStatus()` in [src/privacy.ts](../src/privacy.ts):
+Every individual is evaluated by `evaluateLivingStatus()` plus family-based historical inference in [src/privacy.ts](../src/privacy.ts):
 1. Has a `DEAT`, `BURI`, or `CREM` event → **deceased**.
 2. Has a known birth year with `referenceYear - birthYear > maxLivingAge` (default `110`) → **deceased**.
-3. Otherwise (recent birth or unknown birth without death record) → **living** (conservative default).
+3. Lacks own birth/death dates, **but** is linked to a historical event, marriage, child born before `cutoff + 12`, spouse born before `cutoff - 25`, or parent born before `cutoff - 80` → **deceased** (prevents redacting 1600s–1800s ancestors).
+4. Otherwise (recent birth or unknown birth without historical links) → **living** (conservative default).
+
+> *Note:* Privacy filtering operates on structured records (`INDI`, `FAM`, `OBJE`). Free-text mentions of living relatives inside a deceased person's narrative `NOTE` biography are not automatically redacted and should be reviewed before public sharing.
 
 Supported modes (`--privacy`):
 - **`full`**: Keeps all records and annotates `isLiving`.

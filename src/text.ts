@@ -129,3 +129,29 @@ export function decodeFormUrl(raw: string): string {
     return raw;
   }
 }
+
+const PLACE_ALIASES: Array<[RegExp, string]> = [
+  [/\b(danmark|dk)\b/g, 'denmark'],
+  [/\bcopenhagen\b/g, 'københavn'],
+  [/\bsverige\b/g, 'sweden'],
+  [/\bnorge\b/g, 'norway'],
+  [/\btyskland\b/g, 'germany'],
+];
+
+/**
+ * Normalize a place or fact string for bilingual duplicate detection
+ * (e.g., matching "Danmark" / "DK" with "Denmark", "Norge" with "Norway").
+ */
+export function normalizePlaceKey(place: string): string {
+  let key = place
+    .toLowerCase()
+    .replace(/\s*,\s*/g, ', ')
+    .replace(/[.,;:\-]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  for (const [pattern, replacement] of PLACE_ALIASES) {
+    key = key.replace(pattern, replacement);
+  }
+  return key;
+}

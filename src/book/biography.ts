@@ -1,6 +1,6 @@
 import { dateToEarliestDays } from '../dates.js';
 import { getLocale, LocaleStrings } from '../i18n.js';
-import { cleanNoteText } from '../text.js';
+import { cleanNoteText, normalizePlaceKey } from '../text.js';
 import { EventRecord, FamilyTreeModel, GedcomDate, Individual, SourceCitation } from '../types.js';
 
 export { cleanNoteText };
@@ -37,10 +37,31 @@ export interface PersonBiography {
   citations: number[];
 }
 
+const POINT_EVENT_TAGS = new Set([
+  'BIRT',
+  'CHR',
+  'BAPM',
+  'DEAT',
+  'BURI',
+  'CREM',
+  'CONF',
+  'MARR',
+  'DIV',
+  'ENGA',
+  'MARC',
+  'FCOM',
+  'GRAD',
+  'RETI',
+  'EMIG',
+  'IMMI',
+  'NATU',
+]);
+
 /** Format a structured GedcomDate into a localized readable string. */
 export function formatDateForBook(
   d?: GedcomDate,
-  locale: LocaleStrings = getLocale('en')
+  locale: LocaleStrings = getLocale('en'),
+  context: 'point' | 'period' = 'period'
 ): string | undefined {
   if (!d) return undefined;
   const fmtSimple = (y?: number, m?: number, day?: number): string => {
@@ -98,9 +119,9 @@ export function formatDateForBook(
         ? `${locale.date.from} ${startWithQual} ${locale.date.to} ${endWithQual}`
         : d.raw;
     case 'from':
-      return `${locale.date.from} ${start}`;
+      return `${context === 'point' ? locale.date.after : locale.date.from} ${start}`;
     case 'to':
-      return `${locale.date.until} ${start}`;
+      return `${context === 'point' ? locale.date.before : locale.date.until} ${start}`;
     case 'interpreted':
       return d.phrase ? `${start} (${d.phrase})` : start;
     default:
@@ -110,7 +131,8 @@ export function formatDateForBook(
 
 function getName(ind: Individual | undefined, locale: LocaleStrings): string {
   if (!ind) return locale.bio.unknown;
-  const raw = ind.names[0]?.full || ind.xref;
+  const raw = ind.names[0]?.full?.trim();
+  if (!raw) return locale.bio.unknown;
   return ind.isLiving && raw === 'Living' ? locale.bio.living : raw;
 }
 
@@ -136,9 +158,19 @@ function resolveEventLabel(
     return { label: locale.eventLabels.CONTACT ?? 'Contact', typeUsedAsLabel: false };
   }
   if (ev.tag === 'EVEN' && ev.type?.trim()) {
-    const rawType = ev.type.trim().replace(/:+$/, '').trim();
+    const rawType = ev.type.trim().replace(/[:.]+$/, '').trim();
     const mapped = locale.relLabels[rawType.toUpperCase()];
-    return { label: mapped ?? rawType, typeUsedAsLabel: true };
+    if (mapped) return { label: mapped, typeUsedAsLabel: true };
+    const censusYearMatch =
+      rawType.match(/^Folketælling\s+(\d{4})$/i) ?? rawType.match(/^FT[-\s]?(\d{4})$/i);
+    if (censusYearMatch) {
+      return { label: `${locale.eventLabels.CENS} ${censusYearMatch[1]}`, typeUsedAsLabel: true };
+    }
+    const resiYearMatch = rawType.match(/^Bopæl\s+(\d{4})$/i);
+    if (resiYearMatch) {
+      return { label: `${locale.eventLabels.RESI} ${resiYearMatch[1]}`, typeUsedAsLabel: true };
+    }
+    return { label: rawType, typeUsedAsLabel: true };
   }
   return { label: locale.eventLabels[ev.tag] ?? ev.tag, typeUsedAsLabel: false };
 }
@@ -148,7 +180,11 @@ function formatEventText(
   locale: LocaleStrings,
   includeType = true
 ): string {
-  const dateStr = formatDateForBook(ev.date, locale);
+  const dateStr = formatDateForBook(
+    ev.date,
+    locale,
+    POINT_EVENT_TAGS.has(ev.tag) ? 'point' : 'period'
+  );
   const localizedAge = ev.age
     ? ev.age.replace(/^About\s+/i, `${locale.date.about} `)
     : undefined;
@@ -320,7 +356,22 @@ export function buildPersonBiography(
     return a.order - b.order;
   });
 
-  const facts: BiographyFact[] = rawFacts.map((r) => r.fact);
+  // Deduplicate identical facts while merging any source citations
+  const facts: BiographyFact[] = [];
+  const seenFactIndex = new Map<string, number>();
+  for (const r of rawFacts) {
+    const key = `${r.fact.label.toLowerCase()}||${normalizePlaceKey(r.fact.text)}`;
+    const existingIdx = seenFactIndex.get(key);
+    if (existingIdx !== undefined) {
+      const existing = facts[existingIdx];
+      for (const c of r.fact.citations) {
+        if (!existing.citations.includes(c)) existing.citations.push(c);
+      }
+      continue;
+    }
+    seenFactIndex.set(key, facts.length);
+    facts.push(r.fact);
+  }
 
   // Spouse families
   const families: BiographyFamilyLink[] = [];

@@ -52,6 +52,20 @@
  *      MyHeritage noise notes, translates Danish `EVEN.TYPE` labels, sets
  *      dynamic `relationshipLabel` for `DIV`/`ENGA`/`REL_PARTNERS`, and
  *      deduplicates empty `MYHERITAGE:REL_*` lines.
+ *    - TC-BOOK-12: Maps `EVEN:MARR`/`EVEN:DEED` in Danish, strips trailing
+ *      periods (`Døbt.`), deduplicates identical fact rows while merging
+ *      citations, and linkifies plain-text URLs.
+ *    - TC-BOOK-13: Individuals with empty GEDCOM names (`1 NAME  //`) render as
+ *      localized `Unknown` / `Ukendt` in biographies and the Name Index instead
+ *      of leaking raw `@I...@` xrefs.
+ *    - TC-BOOK-14: Duplicate `RESI` rows differing only by bilingual country
+ *      aliases (`Danmark` vs `Denmark`) collapse into a single fact row.
+ *    - TC-BOOK-15: Translates Danish custom `EVEN.TYPE` labels (incl.
+ *      `Folketælling <year>` / `FT-<year>`) to English and unifies `CHR`/`BAPM`
+ *      under `Baptized` so identical dates deduplicate.
+ *    - TC-BOOK-16: Renders lone `FROM`/`TO` as `after`/`before` (`efter`/`før`)
+ *      on point-in-time vital events while preserving `from`/`until` (`fra`/
+ *      `indtil`) on period attributes (`OCCU`, `EDUC`).
  *
  * 6. Pass/Fail Criteria:
  *    All assertions pass with zero uncaught exceptions.
@@ -516,5 +530,212 @@ izing: border-box; color: #333333; font-family: Arial; letter-s`;
     ]) {
       assert.ok(card.includes(`<strong>${label}:</strong>`), `Missing Danish label: ${label}`);
     }
+  });
+
+  it('TC-BOOK-12: translates MARR/DEED, strips trailing dots, deduplicates facts, and linkifies URLs', () => {
+    const dupGed = `0 HEAD
+1 GEDC
+2 VERS 5.5.1
+0 @S1@ SOUR
+1 TITL Source One
+0 @S2@ SOUR
+1 TITL Source Two
+0 @I1@ INDI
+1 NAME Gunne /Test/
+1 CENS
+2 DATE 1 FEB 1870
+2 PLAC Viborg
+2 SOUR @S1@
+1 CENS
+2 DATE 1 FEB 1870
+2 PLAC Viborg
+2 SOUR @S2@
+1 EVEN
+2 TYPE MARR
+2 DATE 1890
+1 EVEN
+2 TYPE Deed
+2 DATE 1895
+1 EVEN
+2 TYPE Døbt.
+2 DATE 1850
+1 NOTE See https://example.dk/doc.
+0 TRLR`;
+
+    const model = applyPrivacyFilter(normalizeGedcom(parseGedcom(dupGed)), {
+      mode: 'full',
+      referenceYear: 2026,
+    });
+    const daPlan = planBook(model, { mode: 'all', lang: 'da' });
+    const daHtml = renderBookHtml(model, daPlan);
+
+    // Identical 1870 census rows collapsed into 1, keeping both citations [1][2]
+    assert.equal(daHtml.match(/<strong>Folketælling:<\/strong>/g)?.length, 1);
+    assert.ok(daHtml.includes('href="#source-1"'));
+    assert.ok(daHtml.includes('href="#source-2"'));
+
+    // Translated MARR/DEED and stripped trailing period on Døbt.
+    assert.ok(daHtml.includes('<strong>Vielse:</strong> 1890'));
+    assert.ok(daHtml.includes('<strong>Skøde:</strong> 1895'));
+    assert.ok(daHtml.includes('<strong>Døbt:</strong> 1850'));
+    assert.ok(!daHtml.includes('Døbt.:'));
+    assert.ok(!daHtml.includes('<strong>MARR:</strong>'));
+
+    // Plain-text URL converted to clickable link without trailing period
+    assert.ok(daHtml.includes('<a href="https://example.dk/doc" target="_blank" rel="noopener">https://example.dk/doc</a>.'));
+  });
+
+  it('TC-BOOK-13: renders localized Unknown instead of raw @I...@ xref for empty names', () => {
+    const emptyNameGed = `0 HEAD
+1 GEDC
+2 VERS 5.5.1
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME Jens /Sorensen/
+1 SEX M
+1 BIRT
+2 DATE 1712
+1 FAMC @F1@
+0 @I2@ INDI
+1 NAME  //
+1 SEX F
+1 FAMS @F1@
+0 @F1@ FAM
+1 WIFE @I2@
+1 CHIL @I1@
+0 TRLR`;
+
+    const model = applyPrivacyFilter(normalizeGedcom(parseGedcom(emptyNameGed)), {
+      mode: 'full',
+      referenceYear: 2026,
+    });
+    const daPlan = planBook(model, { mode: 'all', lang: 'da' });
+    const daHtml = renderBookHtml(model, daPlan);
+    const enPlan = planBook(model, { mode: 'all', lang: 'en' });
+    const enHtml = renderBookHtml(model, enPlan);
+
+    assert.ok(!daHtml.includes('@I2@'));
+    assert.ok(!enHtml.includes('@I2@'));
+    assert.ok(daHtml.includes('Ukendt'));
+    assert.ok(enHtml.includes('Unknown'));
+  });
+
+  it('TC-BOOK-14: deduplicates RESI rows differing only by Danmark vs Denmark alias', () => {
+    const aliasGed = `0 HEAD
+1 GEDC
+2 VERS 5.5.1
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME Hans /Andreasen/
+1 SEX M
+1 BIRT
+2 DATE 1827
+1 RESI
+2 DATE 1834
+2 ADDR Hvirring, Nim, Skanderborg, Danmark
+2 AGE 6-7
+1 RESI
+2 DATE 1834
+2 ADDR Hvirring, Nim, Skanderborg, Denmark
+2 AGE 6-7
+0 TRLR`;
+
+    const model = applyPrivacyFilter(normalizeGedcom(parseGedcom(aliasGed)), {
+      mode: 'full',
+      referenceYear: 2026,
+    });
+    const daPlan = planBook(model, { mode: 'all', lang: 'da' });
+    const daHtml = renderBookHtml(model, daPlan);
+
+    assert.equal(daHtml.match(/<strong>Bopæl:<\/strong>/g)?.length, 1);
+  });
+
+  it('TC-BOOK-15: translates Danish EVEN.TYPE labels and unifies CHR/BAPM in English', () => {
+    const enGed = `0 HEAD
+1 GEDC
+2 VERS 5.5.1
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME Gunne /Andersen/
+1 SEX F
+1 BIRT
+2 DATE 1863
+1 BAPM
+2 DATE 7 JUN 1863
+1 CHR
+2 DATE 7 JUN 1863
+1 EVEN
+2 TYPE Folketælling 1906
+2 DATE 1 FEB 1906
+1 EVEN
+2 TYPE FT-1801
+2 DATE 1801
+1 EVEN
+2 TYPE Skifte
+2 DATE 1899
+1 EVEN
+2 TYPE Trolovet
+2 DATE 1885
+0 TRLR`;
+
+    const model = applyPrivacyFilter(normalizeGedcom(parseGedcom(enGed)), {
+      mode: 'full',
+      referenceYear: 2026,
+    });
+    const enPlan = planBook(model, { mode: 'all', lang: 'en' });
+    const enHtml = renderBookHtml(model, enPlan);
+
+    // Unified Baptized label collapses identical BAPM + CHR on 7 Jun 1863
+    assert.equal(enHtml.match(/<strong>Baptized:<\/strong>/g)?.length, 1);
+    assert.ok(!enHtml.includes('<strong>Christened:</strong>'));
+
+    // Danish custom EVEN.TYPE labels translated to English
+    assert.ok(enHtml.includes('<strong>Census 1906:</strong>'));
+    assert.ok(enHtml.includes('<strong>Census 1801:</strong>'));
+    assert.ok(enHtml.includes('<strong>Probate:</strong>'));
+    assert.ok(enHtml.includes('<strong>Betrothed:</strong>'));
+  });
+
+  it('TC-BOOK-16: uses before/after for lone TO/FROM on point events and until/from on periods', () => {
+    const ged = `0 HEAD
+1 GEDC
+2 VERS 5.5.1
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME Jens /Hansen/
+1 BIRT
+2 DATE FROM 1639
+1 DEAT
+2 DATE TO 1811
+1 OCCU Farmer
+2 DATE FROM 1660
+1 EDUC School
+2 DATE TO 1655
+0 @I2@ INDI
+1 NAME Maren /Larsdatter/
+1 DEAT
+2 DATE FROM 1845
+0 TRLR`;
+
+    const model = applyPrivacyFilter(normalizeGedcom(parseGedcom(ged)), {
+      mode: 'full',
+      referenceYear: 2026,
+    });
+    const enHtml = renderBookHtml(model, planBook(model, { mode: 'all', lang: 'en' }));
+    const daHtml = renderBookHtml(model, planBook(model, { mode: 'all', lang: 'da' }));
+
+    // Point-in-time vital events use before/after (før/efter)
+    assert.ok(enHtml.includes('<strong>Born:</strong> after 1639'));
+    assert.ok(enHtml.includes('<strong>Died:</strong> before 1811'));
+    assert.ok(enHtml.includes('<strong>Died:</strong> after 1845'));
+    assert.ok(daHtml.includes('<strong>Født:</strong> efter 1639'));
+    assert.ok(daHtml.includes('<strong>Død:</strong> før 1811'));
+    assert.ok(daHtml.includes('<strong>Død:</strong> efter 1845'));
+
+    // Period attributes keep from/until (fra/indtil)
+    assert.ok(enHtml.includes('<strong>Occupation:</strong> from 1660'));
+    assert.ok(enHtml.includes('<strong>Education:</strong> until 1655'));
+    assert.ok(daHtml.includes('<strong>Erhverv:</strong> fra 1660'));
+    assert.ok(daHtml.includes('<strong>Uddannelse:</strong> indtil 1655'));
   });
 });

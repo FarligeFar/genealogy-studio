@@ -77,7 +77,8 @@ function getGenerationTitle(
 }
 
 function getDisplayName(ind: Individual, locale: LocaleStrings): string {
-  const raw = ind.names[0]?.full || ind.xref;
+  const raw = ind.names[0]?.full?.trim();
+  if (!raw) return locale.bio.unknown;
   return ind.isLiving && raw === 'Living' ? locale.bio.living : raw;
 }
 

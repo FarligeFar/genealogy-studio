@@ -15,7 +15,7 @@ Usage:
 
 Options:
   -i, --input <path>        Path to Stage 1 model.json (default: output/models/redact/model.json)
-  -o, --out <path>          Output HTML book path (default: output/books/book.html)
+  -o, --out <path>          Output HTML book path (default: output/books/book-<lang>.html)
   -m, --mode <mode>         Book mode: ancestors | descendants | all (default: ancestors if --root, else all)
   -l, --lang <en|da>        Output language: en | da (default: en)
   -r, --root <id>           Starting individual ID (e.g. I500001) for ancestors/descendants
@@ -29,7 +29,7 @@ function main(): void {
   const { values } = parseArgs({
     options: {
       input: { type: 'string', short: 'i', default: 'output/models/redact/model.json' },
-      out: { type: 'string', short: 'o', default: 'output/books/book.html' },
+      out: { type: 'string', short: 'o' },
       mode: { type: 'string', short: 'm' },
       lang: { type: 'string', short: 'l', default: 'en' },
       root: { type: 'string', short: 'r' },
@@ -45,7 +45,8 @@ function main(): void {
   }
 
   const inputPath = resolve(values.input);
-  const outPath = resolve(values.out);
+  const lang = parseLocale(values.lang);
+  const outPath = resolve(values.out ?? `output/books/book-${lang}.html`);
   const maxGenerations = Number(values.generations);
   if (!Number.isFinite(maxGenerations) || maxGenerations <= 0) {
     console.error(`Invalid --generations: "${values.generations}".`);
@@ -66,8 +67,6 @@ function main(): void {
     }
     process.exit(1);
   }
-
-  const lang = parseLocale(values.lang);
 
   const plan = planBook(model, {
     ...(values.mode ? { mode: values.mode as BookMode } : {}),

@@ -39,7 +39,7 @@ Also builds:
 | Flag | Default | Description |
 | --- | --- | --- |
 | `-i, --input <path>` | `output/models/redact/model.json` | Input Stage 1 model file |
-| `-o, --out <path>` | `output/books/book.html` | Output HTML book path |
+| `-o, --out <path>` | `output/books/book-<lang>.html` | Output HTML book path |
 | `-m, --mode <mode>` | `ancestors` if `--root`, else `all` | `all` (by surname), `ancestors` (upward Ahnentafel), or `descendants` (downward generations) |
 | `-l, --lang <en\|da>` | `en` | Output localization (`en` or `da`) |
 | `-r, --root <id>` | — | Starting individual ID (required for `ancestors` / `descendants`) |
@@ -49,11 +49,11 @@ Also builds:
 ## CLI Usage
 
 ```bash
-# Full tree grouped by surname -> output/books/book.html (English default)
+# Full tree grouped by surname -> output/books/book-en.html (English default)
 npm run stage2
 
-# Danish family book (--lang da)
-npm run stage2 -- --lang da --out output/books/book-da.html
+# Danish family book -> output/books/book-da.html
+npm run stage2 -- --lang da
 
 # Ancestor book starting from an individual
 npm run stage2 -- --mode ancestors --root I500001 --generations 6 --lang da --out output/books/ancestors-i500001-da.html

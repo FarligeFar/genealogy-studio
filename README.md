@@ -53,7 +53,7 @@ node dist/src/cli.js --input data/18-12-2026.ged --out-dir output/models/full --
 
 ## Stage 2 Usage
 
-Generate a printable HTML family book (`output/books/book.html`) from `output/models/redact/model.json`, then open it in your browser and use **Print → Save as PDF**:
+Generate a printable HTML family book (`output/books/book-<lang>.html`) from `output/models/redact/model.json`, then open it in your browser and use **Print → Save as PDF**:
 
 ### Book Modes (`--mode`)
 
