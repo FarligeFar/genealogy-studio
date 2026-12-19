@@ -4,7 +4,7 @@ Turn a GEDCOM (`.ged`) family history export into presentable materials through 
 
 1. **Stage 1 — Core Parser, Data Model & Quality Report:** Parse `.ged` files into a normalized JSON model with a privacy filter for living individuals and a data health report.
 2. **Stage 2 — Printable Family Book (HTML + Print CSS → PDF):** Generate a self-contained, print-ready HTML book (chapters by branch or generation, readable biographies, source citations, and an index) that exports to A4 PDF via browser Print-to-PDF.
-3. **Stage 3 — Visual Charts & Posters (SVG / PDF):** Export ancestor fan charts, descendant trees, and timelines for printing.
+3. **Stage 3 — Visual Charts & Posters (SVG / PDF):** Export pedigree, fan, descendant, and bowtie charts as vector `.svg` posters with companion `@page` `.html` print wrappers (`en`/`da`, optional `--photos`).
 4. **Stage 4 — Interactive Family Website (Static Site):** Searchable profiles, tree navigation, timelines, and parish/place maps.
 5. **Stage 5 — Slides & Branch Stories:** Curated presentations for family gatherings.
 6. **Stage 6 — Data Quality Toolbox:** Sniffer tools to hunt down dirty notes, name/tag anomalies, duplicate facts, fuzzy place typos, and free-text privacy risks for correction in the source tree.
@@ -14,6 +14,7 @@ Turn a GEDCOM (`.ged`) family history export into presentable materials through 
 - [System Documentation](docs/system.md) — Top-level architecture, `output/model.json` schema, and privacy model
 - [Stage 1 Release Notes](docs/stages/stage-1.md) — Parser, date handling, quality checks, and CLI details
 - [Stage 2 Release Notes](docs/stages/stage-2.md) — Printable HTML + Print CSS family book generator
+- [Stage 3 Release Notes](docs/stages/stage-3.md) — Vector SVG charts & posters (pedigree, fan, descendants, bowtie)
 
 ## Setup
 
@@ -71,4 +72,26 @@ npm run stage2
 npm run stage2 -- --lang da --out output/books/book-da.html
 npm run stage2 -- --mode ancestors --root I500001 --generations 6 --lang da --out output/books/ancestors-i500001-da.html
 npm run stage2 -- --mode descendants --root I500100 --title "Family Descendants"
+```
+
+## Stage 3 Usage
+
+Generate vector SVG posters (`output/charts/<type>-<lang>.svg`) together with a companion printable `.html` wrapper (`@page` sizing + **Print / Save as PDF** button; pass `--no-html` to emit SVG only):
+
+### Chart Types (`--type`)
+
+| Type | Key Flag | Description |
+| --- | --- | --- |
+| `pedigree` *(default)* | `--root <id>` | Left-to-right orthogonal ancestor tree with Ahnentafel badges. |
+| `fan` | `--root <id>` | 180° radial ancestor fan poster (focus-person portrait with `--photos`). |
+| `descendants` | `--root <id>` | Top-to-bottom union tree with multi-partner rails, staggered child lanes, dotted divorce lines, and footer legend. |
+| `bowtie` | `--family <id>` or `--root <id>` | Couple-centered chart with Partner 1's ancestors fanning left, Partner 2's right, and shared children below. |
+
+Combine any type with `--lang en|da`, `--generations <n>`, `--theme classic|modern|mono`, `--page a4|a3|a2|a1|auto`, `--photos` (Stage 4-ready: resolves `localFile ?? file`), `--title "..."`, `--input <model.json>`, and `--out <chart.svg>`:
+
+```bash
+npm run stage3 -- --type pedigree --lang en --page a3 --photos
+npm run stage3 -- --type fan --lang da --theme modern --page a3 --photos
+npm run stage3 -- --type descendants --root I500005 --lang da --generations 8 --photos
+npm run stage3 -- --type bowtie --family F500002 --lang da --generations 4 --page a3 --photos
 ```
