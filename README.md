@@ -7,6 +7,7 @@ Turn a GEDCOM (`.ged`) family history export into presentable materials through 
 3. **Stage 3 — Visual Charts & Posters (SVG / PDF):** Export ancestor fan charts, descendant trees, and timelines for printing.
 4. **Stage 4 — Interactive Family Website (Static Site):** Searchable profiles, tree navigation, timelines, and parish/place maps.
 5. **Stage 5 — Slides & Branch Stories:** Curated presentations for family gatherings.
+6. **Stage 6 — Data Quality Toolbox:** Sniffer tools to hunt down dirty notes, name/tag anomalies, duplicate facts, fuzzy place typos, and free-text privacy risks for correction in the source tree.
 
 ## Documentation
 

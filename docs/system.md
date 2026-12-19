@@ -1,10 +1,10 @@
 # Genealogy Studio — System Documentation
 
-> Living architecture and data-model reference for the 5-stage Genealogy Studio pipeline.
+> Living architecture and data-model reference for the 6-stage Genealogy Studio pipeline.
 
 ## Overview
 
-Genealogy Studio transforms a raw GEDCOM 5.5 / 5.5.1 (`.ged`) export—supporting UTF-8 and legacy encodings (UTF-16, Windows-1252, ANSEL), European/Unicode characters, and vendor custom tags—into a normalized JSON model and a suite of presentable outputs across five stages:
+Genealogy Studio transforms a raw GEDCOM 5.5 / 5.5.1 (`.ged`) export—supporting UTF-8 and legacy encodings (UTF-16, Windows-1252, ANSEL), European/Unicode characters, and vendor custom tags—into a normalized JSON model and a suite of presentable outputs across six stages:
 
 | Stage | Purpose | Status | Details |
 | --- | --- | --- | --- |
@@ -13,6 +13,7 @@ Genealogy Studio transforms a raw GEDCOM 5.5 / 5.5.1 (`.ged`) export—supportin
 | **Stage 3** | Visual Charts & Posters (SVG / PDF) | Planned | — |
 | **Stage 4** | Interactive Static Family Website (with local media cache in `output/media/`) | Planned | — |
 | **Stage 5** | Slide Decks & Branch Stories | Planned | — |
+| **Stage 6** | Data Quality Toolbox (Sniffer tools for dirty notes, name/tag anomalies, duplicate facts, fuzzy place typos & free-text privacy review) | Planned | — |
 
 ## Architecture & Repository Layout
 
@@ -30,7 +31,8 @@ genealogy-studio/
 │   ├── charts/            # Stage 3: SVG / PDF posters (planned)
 │   ├── site/              # Stage 4: interactive static website (planned)
 │   ├── media/             # Stage 4: local cached photos (planned)
-│   └── slides/            # Stage 5: slide decks & stories (planned)
+│   ├── slides/            # Stage 5: slide decks & stories (planned)
+│   └── quality/           # Stage 6: data quality toolbox reports (planned)
 ├── src/
 │   ├── types.ts           # Normalized FamilyTreeModel & GEDCOM AST interfaces
 │   ├── i18n.ts            # Shared localization registry (--lang en|da)
@@ -122,7 +124,7 @@ Code, types, and CLI flags remain in **English**, while generated user-facing ar
 
 GEDCOM `OBJE` records store `FILE` paths or remote CDN URLs (e.g., MyHeritage `https://sites-cf.mhcache.com/...` signed URLs, which carry an expiration timestamp `e=<unix_ts>` and will eventually expire).
 
-- **Stage 1:** Records `file` verbatim in `output/model.json` with zero network calls and prunes living-only `media` in `redact`/`exclude` modes.
+- **Stage 1:** Records `file` verbatim in `output/models/<privacy>/model.json` with zero network calls and prunes living-only `media` in `redact`/`exclude` modes.
 - **Stage 2 (Printable Family Book):** Uses remote `file` URLs directly in `<img src="...">` (or `localFile` if already cached).
 - **Stage 4 (Interactive Static Family Website):** Must implement a local media cache (`output/media/`, git-ignored) that:
   1. Downloads reachable `media[id].file` URLs for non-redacted records into `output/media/` (skipping already-cached files).
@@ -133,3 +135,13 @@ GEDCOM `OBJE` records store `FILE` paths or remote CDN URLs (e.g., MyHeritage `h
 
 - Raw `.ged` files (`data/*` except `.gitkeep`) and generated outputs (`output/`, `dist/`) are git-ignored.
 - Automated tests use **only synthetic GEDCOM fixtures** in `test/` so real family data is never committed or exposed in test runs.
+
+## Project Conventions
+
+- **Zero runtime dependencies:** Build with TypeScript and Node.js built-ins only (no runtime packages; use `npm.cmd` on Windows PowerShell 5.1).
+- **Clean, reusable architecture:** Keep shared utilities in `src/` (e.g., `src/text.ts`, `src/i18n.ts`, `src/validator.ts`) and stage-specific code in its own subfolder (e.g., `src/book/`, `src/charts/`, `src/site/`, `src/slides/`).
+- **Consistent output paths:** Stage 1 models live in `output/models/<privacy>/`; downstream outputs live in `output/books/`, `output/charts/`, `output/site/`, `output/media/`, `output/slides/`, and `output/quality/`.
+- **Localization:** Code, types, CLI flags, and documentation stay in English; all user-facing generated text uses `src/i18n.ts` (`--lang en|da`).
+- **Testing:** Use **only synthetic fixtures** in `test/` with **IEEE 829 specification headers** and `TS-...` / `TC-...` identifiers.
+- **Read-only source data:** Never modify or commit `data/*.ged` exports.
+- **Media scope:** Keep remote media URLs as-is (`localFile ?? file`) through Stages 2–3; local caching into `output/media/` is scoped to Stage 4.
