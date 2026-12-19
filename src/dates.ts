@@ -122,35 +122,58 @@ export function parseGedcomDate(rawInput: string): GedcomDate {
     };
   }
 
+  const QUALIFIER_PREFIXES: Array<[RegExp, DateKind]> = [
+    [/^ABT\s+(.+)$/i, 'about'],
+    [/^CAL\s+(.+)$/i, 'calculated'],
+    [/^EST\s+(.+)$/i, 'estimated'],
+    [/^BEF\s+(.+)$/i, 'before'],
+    [/^AFT\s+(.+)$/i, 'after'],
+  ];
+
+  const parseEndpoint = (endpoint: string): { parts?: DateParts; qualifier?: DateKind } => {
+    const trimmed = endpoint.trim();
+    for (const [re, kind] of QUALIFIER_PREFIXES) {
+      const m = re.exec(trimmed);
+      if (m) {
+        return { parts: parseSimpleDate(m[1]), qualifier: kind };
+      }
+    }
+    return { parts: parseSimpleDate(trimmed) };
+  };
+
   // Range: "BET <d1> AND <d2>"
   const betMatch = /^BET\s+(.+?)\s+AND\s+(.+)$/i.exec(working);
   if (betMatch) {
-    const start = parseSimpleDate(betMatch[1]);
-    const end = parseSimpleDate(betMatch[2]);
+    const start = parseEndpoint(betMatch[1]);
+    const end = parseEndpoint(betMatch[2]);
     return {
       raw,
       kind: 'between',
       calendar,
-      ...start,
-      ...(end?.year !== undefined ? { endYear: end.year } : {}),
-      ...(end?.month !== undefined ? { endMonth: end.month } : {}),
-      ...(end?.day !== undefined ? { endDay: end.day } : {}),
+      ...start.parts,
+      ...(start.qualifier ? { startQualifier: start.qualifier } : {}),
+      ...(end.parts?.year !== undefined ? { endYear: end.parts.year } : {}),
+      ...(end.parts?.month !== undefined ? { endMonth: end.parts.month } : {}),
+      ...(end.parts?.day !== undefined ? { endDay: end.parts.day } : {}),
+      ...(end.qualifier ? { endQualifier: end.qualifier } : {}),
     };
   }
 
   // Period: "FROM <d1> TO <d2>"
   const fromToMatch = /^FROM\s+(.+?)\s+TO\s+(.+)$/i.exec(working);
   if (fromToMatch) {
-    const start = parseSimpleDate(fromToMatch[1]);
-    const end = parseSimpleDate(fromToMatch[2]);
+    const start = parseEndpoint(fromToMatch[1]);
+    const end = parseEndpoint(fromToMatch[2]);
     return {
       raw,
       kind: 'from_to',
       calendar,
-      ...start,
-      ...(end?.year !== undefined ? { endYear: end.year } : {}),
-      ...(end?.month !== undefined ? { endMonth: end.month } : {}),
-      ...(end?.day !== undefined ? { endDay: end.day } : {}),
+      ...start.parts,
+      ...(start.qualifier ? { startQualifier: start.qualifier } : {}),
+      ...(end.parts?.year !== undefined ? { endYear: end.parts.year } : {}),
+      ...(end.parts?.month !== undefined ? { endMonth: end.parts.month } : {}),
+      ...(end.parts?.day !== undefined ? { endDay: end.parts.day } : {}),
+      ...(end.qualifier ? { endQualifier: end.qualifier } : {}),
     };
   }
 

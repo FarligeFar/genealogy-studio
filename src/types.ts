@@ -36,9 +36,11 @@ export interface GedcomDate {
   year?: number;
   month?: number;
   day?: number;
+  startQualifier?: DateKind;
   endYear?: number;
   endMonth?: number;
   endDay?: number;
+  endQualifier?: DateKind;
   phrase?: string;
 }
 
@@ -56,8 +58,13 @@ export interface EventRecord {
   type?: string;
   date?: GedcomDate;
   place?: string;
+  address?: string;
+  age?: string;
+  cause?: string;
   description?: string;
   email?: string;
+  phone?: string;
+  website?: string;
   notes: string[];
   sources: SourceCitation[];
   mediaIds: string[];
@@ -131,6 +138,8 @@ export interface MediaObject {
   id: string;
   xref?: string;
   file?: string;
+  /** Optional local cached file path (populated in Stage 4 or media caching). */
+  localFile?: string;
   form?: string;
   title?: string;
   album?: string;
@@ -158,6 +167,8 @@ export interface TreeMeta {
   encoding?: string;
   exportedAt?: string;
   file?: string;
+  /** Basename of the input `.ged` file processed by Stage 1. */
+  inputFile?: string;
   privacyMode: PrivacyMode;
   customFields: Record<string, string[]>;
 }

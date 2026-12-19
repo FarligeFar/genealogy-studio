@@ -9,9 +9,9 @@ Genealogy Studio transforms a raw GEDCOM 5.5 / 5.5.1 (`.ged`) export—supportin
 | Stage | Purpose | Status | Details |
 | --- | --- | --- | --- |
 | **Stage 1** | Core Parser, Normalized Model, Privacy Filter & Data Quality Report | Complete | [Stage 1 Release Notes](stages/stage-1.md) |
-| **Stage 2** | Printable Family Book (Self-contained HTML + Print CSS → Browser PDF) | Planned | — |
+| **Stage 2** | Printable Family Book (Self-contained HTML + Print CSS → Browser PDF; remote media URLs in scope) | Complete | [Stage 2 Release Notes](stages/stage-2.md) |
 | **Stage 3** | Visual Charts & Posters (SVG / PDF) | Planned | — |
-| **Stage 4** | Interactive Static Family Website | Planned | — |
+| **Stage 4** | Interactive Static Family Website (with local media cache in `output/media/`) | Planned | — |
 | **Stage 5** | Slide Decks & Branch Stories | Planned | — |
 
 ## Architecture & Repository Layout
@@ -22,10 +22,13 @@ genealogy-studio/
 ├── docs/
 │   ├── system.md          # Top-level living system documentation (this file)
 │   └── stages/
-│       └── stage-1.md     # Stage 1 release notes & implementation details
+│       ├── stage-1.md     # Stage 1 release notes & implementation details
+│       └── stage-2.md     # Stage 2 release notes & implementation details
 ├── output/                # Generated artifacts: model.json, report.md (git-ignored)
 ├── src/
 │   ├── types.ts           # Normalized FamilyTreeModel & GEDCOM AST interfaces
+│   ├── i18n.ts            # Shared localization registry (--lang en|da)
+│   ├── text.ts            # Shared text sanitization & URL decoding utilities
 │   ├── encoding.ts        # File encoding detector & decoder (UTF-8/16, ANSI, ANSEL)
 │   ├── parser.ts          # GEDCOM 5.5.1 parser (BOM, CONT/CONC, @@, _ tags)
 │   ├── dates.ts           # Structured GEDCOM date parser & range comparators
@@ -35,7 +38,12 @@ genealogy-studio/
 │   ├── report.ts          # Markdown report renderer
 │   ├── validator.ts       # Reusable FamilyTreeModel integrity validator
 │   ├── validate.ts        # CLI to validate any .ged file parses & passes integrity
-│   └── cli.ts             # Stage 1 CLI entry point
+│   ├── cli.ts             # Stage 1 CLI entry point
+│   ├── book/
+│   │   ├── planner.ts     # Book chapter planner (ancestors, descendants, all)
+│   │   ├── biography.ts   # Biography, date & citation formatter
+│   │   └── html.ts        # Self-contained HTML + Print CSS book renderer
+│   └── book-cli.ts        # Stage 2 CLI entry point
 └── test/
     ├── fixtures/
     │   └── synthetic.ts   # Shared synthetic GEDCOM fixtures (no private data)
@@ -45,7 +53,10 @@ genealogy-studio/
     ├── normalizer.test.ts # AST -> FamilyTreeModel normalizer tests
     ├── privacy.test.ts    # Privacy mode & media pruning tests
     ├── quality.test.ts    # Quality checks & report tests
-    └── model-integrity.test.ts # Referential & privacy invariant tests
+    ├── model-integrity.test.ts # Referential & privacy invariant tests
+    ├── i18n.test.ts       # Shared localization (en / da) tests
+    ├── text.test.ts       # Shared text sanitization & URL decoding tests
+    └── book.test.ts       # Stage 2 book planner, biography & HTML tests
 ```
 
 ## Core Data Flow (Stage 1 → Stages 2–5)
@@ -89,6 +100,25 @@ Supported modes (`--privacy`):
 - **`full`**: Keeps all records and annotates `isLiving`.
 - **`redact`** *(default)*: Masks living individuals as `"Living"`, clears personal events/attributes/notes/sources/media references, preserves family links (`FAMC`/`FAMS`), and prunes living-only `media` records.
 - **`exclude`**: Removes living individuals, strips their IDs from `families`, and prunes living-only `media` records.
+
+## Localization (i18n)
+
+Code, types, and CLI flags remain in **English**, while generated user-facing artifacts across Stages 2–5 use the shared, strongly-typed localization registry in [src/i18n.ts](../src/i18n.ts):
+
+- Supported output locales via `--lang`: **`en`** (English, default) and **`da`** (Danish).
+- Covers month names, date qualifiers (`abt.`/`ca.`, `between`/`mellem`, `from`/`fra`), event and relationship labels, biography keywords, card headings, chapter titles, and UI chrome.
+- Adding a new output language requires adding a single typed `LocaleStrings` entry in `src/i18n.ts`.
+
+## Media Handling (Stage 2 vs. Stage 4)
+
+GEDCOM `OBJE` records store `FILE` paths or remote CDN URLs (e.g., MyHeritage `https://sites-cf.mhcache.com/...` signed URLs, which carry an expiration timestamp `e=<unix_ts>` and will eventually expire).
+
+- **Stage 1:** Records `file` verbatim in `output/model.json` with zero network calls and prunes living-only `media` in `redact`/`exclude` modes.
+- **Stage 2 (Printable Family Book):** Uses remote `file` URLs directly in `<img src="...">` (or `localFile` if already cached).
+- **Stage 4 (Interactive Static Family Website):** Must implement a local media cache (`output/media/`, git-ignored) that:
+  1. Downloads reachable `media[id].file` URLs for non-redacted records into `output/media/` (skipping already-cached files).
+  2. Records `localFile` on each `MediaObject` and serves `localFile ?? file` in the static site so images never break when signed CDN URLs expire.
+  3. Handles expired/unreachable URLs gracefully (log warning + fallback placeholder) without failing the site build.
 
 ## Security & Data Hygiene
 

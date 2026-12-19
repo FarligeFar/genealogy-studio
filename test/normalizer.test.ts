@@ -1,11 +1,38 @@
+/**
+ * ============================================================================
+ * IEEE 829 Test Specification — Stage 1: GEDCOM Normalizer
+ * ============================================================================
+ *
+ * 1. Test Suite Identifier: TS-STAGE1-NORMALIZER
+ * 2. Test Items: `src/normalizer.ts` (`normalizeGedcom`)
+ *
+ * 3. Purpose & Features to be Tested:
+ *    Verify normalization of raw GEDCOM AST nodes into `FamilyTreeModel`
+ *    (`INDI`, `FAM`, `SOUR`, `OBJE`, `NOTE`), including inline media/notes,
+ *    vendor custom fields, and diverse European UTF-8 characters.
+ *
+ * 4. Input / Preconditions:
+ *    Uses `test/fixtures/synthetic.ts` and an inline European UTF-8 fixture.
+ *
+ * 5. Test Cases:
+ *    - TC-NRM-01: Normalizes `INDI`, `FAM`, `SOUR`, `OBJE`, and `NOTE` records
+ *      with Danish UTF-8 characters and custom tags.
+ *    - TC-NRM-02: Preserves German, French, Polish, and Spanish UTF-8
+ *      characters in names and places verbatim.
+ *
+ * 6. Pass/Fail Criteria:
+ *    All assertions pass with zero uncaught exceptions.
+ * ============================================================================
+ */
+
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { normalizeGedcom } from '../src/normalizer.js';
 import { parseGedcom } from '../src/parser.js';
 import { SYNTHETIC_GEDCOM } from './fixtures/synthetic.js';
 
-describe('GEDCOM Normalizer', () => {
-  it('normalizes INDI, FAM, SOUR, OBJE, and NOTE records with Danish UTF-8 and custom tags', () => {
+describe('TS-STAGE1-NORMALIZER: GEDCOM Normalizer', () => {
+  it('TC-NRM-01: normalizes INDI, FAM, SOUR, OBJE, and NOTE records with Danish UTF-8 and custom tags', () => {
     const model = normalizeGedcom(parseGedcom(SYNTHETIC_GEDCOM));
     assert.equal(Object.keys(model.individuals).length, 5);
     assert.equal(Object.keys(model.families).length, 1);
@@ -25,7 +52,7 @@ describe('GEDCOM Normalizer', () => {
     assert.equal(i2.names[0].marriedName, 'Lindbæk');
   });
 
-  it('preserves diverse European UTF-8 characters (German, French, Polish, Spanish)', () => {
+  it('TC-NRM-02: preserves diverse European UTF-8 characters (German, French, Polish, Spanish)', () => {
     const euroGed = `0 HEAD
 1 GEDC
 2 VERS 5.5.1
@@ -42,5 +69,35 @@ describe('GEDCOM Normalizer', () => {
     assert.equal(ind.names[0].given, 'René-François');
     assert.equal(ind.names[0].surname, 'Müller-García');
     assert.equal(ind.birth?.place, 'Łódź, Straße der Einheit, Zürich');
+  });
+
+  it('TC-NRM-03: extracts ADDR sub-fields, AGE, CAUS, PHON, and WWW from events/attributes', () => {
+    const resiGed = `0 HEAD
+1 GEDC
+2 VERS 5.5.1
+0 @I11@ INDI
+1 NAME Jens /Hansen/
+1 RESI
+2 DATE FROM 1954 TO 1967
+2 AGE 32
+2 PHON +45 12345678
+2 WWW Facebook%3A+https%3A%2F%2Fwww.facebook.com%2Fprofile.php%3Fid%3D123
+2 ADDR
+3 ADR1 Hovedgaden 12
+3 CITY Rødovre
+3 CTRY Denmark
+1 DEAT
+2 DATE 1990
+2 CAUS Pneumonia
+0 TRLR`;
+
+    const model = normalizeGedcom(parseGedcom(resiGed));
+    const resi = model.individuals['I11'].attributes[0];
+    assert.equal(resi.tag, 'RESI');
+    assert.equal(resi.address, 'Hovedgaden 12, Rødovre, Denmark');
+    assert.equal(resi.age, '32');
+    assert.equal(resi.phone, '+45 12345678');
+    assert.equal(resi.website, 'Facebook: https://www.facebook.com/profile.php?id=123');
+    assert.equal(model.individuals['I11'].death?.cause, 'Pneumonia');
   });
 });

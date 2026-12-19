@@ -1,3 +1,30 @@
+/**
+ * ============================================================================
+ * IEEE 829 Test Specification — Stage 1: Data Quality Checks & Report
+ * ============================================================================
+ *
+ * 1. Test Suite Identifier: TS-STAGE1-QUALITY
+ * 2. Test Items: `src/quality.ts` (`analyzeTreeQuality`), `src/report.ts` (`renderQualityReport`)
+ *
+ * 3. Purpose & Features to be Tested:
+ *    Verify tree statistics, unlinked-person detection, range-aware date
+ *    checks, duplicate candidate grouping, bilingual place normalization, and
+ *    Markdown report truncation vs. `--full-report`.
+ *
+ * 4. Input / Preconditions:
+ *    Uses `test/fixtures/synthetic.ts` and an inline bilingual place fixture.
+ *
+ * 5. Test Cases:
+ *    - TC-QLT-01: Detects unlinked individuals, impossible dates (without
+ *      partial-date false positives), duplicates, and place variations.
+ *    - TC-QLT-02: Groups bilingual place variants (`Denmark`/`Danmark`,
+ *      `Copenhagen`/`København`) and enforces 50-item truncation vs. `fullReport`.
+ *
+ * 6. Pass/Fail Criteria:
+ *    All assertions pass with zero uncaught exceptions.
+ * ============================================================================
+ */
+
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { normalizeGedcom } from '../src/normalizer.js';
@@ -7,8 +34,8 @@ import { analyzeTreeQuality } from '../src/quality.js';
 import { renderQualityReport } from '../src/report.js';
 import { SYNTHETIC_GEDCOM } from './fixtures/synthetic.js';
 
-describe('Data Quality Checks & Report', () => {
-  it('detects unlinked people, impossible dates, duplicates, and place variations', () => {
+describe('TS-STAGE1-QUALITY: Data Quality Checks & Report', () => {
+  it('TC-QLT-01: detects unlinked people, impossible dates, duplicates, and place variations', () => {
     const raw = normalizeGedcom(parseGedcom(SYNTHETIC_GEDCOM));
     const full = applyPrivacyFilter(raw, { mode: 'full', referenceYear: 2026 });
     const report = analyzeTreeQuality(full, 2026);
@@ -27,7 +54,7 @@ describe('Data Quality Checks & Report', () => {
     assert.ok(md.includes('death_before_birth'));
   });
 
-  it('groups bilingual place variants (Denmark/Danmark/DK, Copenhagen/København) and supports fullReport', () => {
+  it('TC-QLT-02: groups bilingual place variants (Denmark/Danmark/DK, Copenhagen/København) and supports fullReport', () => {
     const bilingualGed = `0 HEAD
 1 GEDC
 2 VERS 5.5.1

@@ -1,16 +1,42 @@
+/**
+ * ============================================================================
+ * IEEE 829 Test Specification — Stage 1: GEDCOM 5.5.1 Parser
+ * ============================================================================
+ *
+ * 1. Test Suite Identifier: TS-STAGE1-PARSER
+ * 2. Test Items: `src/parser.ts` (`parseGedcom`)
+ *
+ * 3. Purpose & Features to be Tested:
+ *    Verify low-level GEDCOM AST parsing: UTF-8 BOM stripping, `HEAD`/`TRLR`
+ *    handling, `CONT`/`CONC` line continuations, `@@` unescaping, and
+ *    preservation of vendor custom `_` tags.
+ *
+ * 4. Input / Preconditions:
+ *    Uses the synthetic GEDCOM fixture (`test/fixtures/synthetic.ts`) only.
+ *
+ * 5. Test Cases:
+ *    - TC-PAR-01: Strips UTF-8 BOM and parses `HEAD` and `TRLR` root records.
+ *    - TC-PAR-02: Resolves `CONT`/`CONC` continuations, unescapes `@@` in
+ *      emails, and preserves custom `_MARNM` tags.
+ *
+ * 6. Pass/Fail Criteria:
+ *    All assertions pass with zero uncaught exceptions.
+ * ============================================================================
+ */
+
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { parseGedcom } from '../src/parser.js';
 import { SYNTHETIC_GEDCOM } from './fixtures/synthetic.js';
 
-describe('GEDCOM 5.5.1 Parser', () => {
-  it('strips UTF-8 BOM and parses HEAD/TRLR', () => {
+describe('TS-STAGE1-PARSER: GEDCOM 5.5.1 Parser', () => {
+  it('TC-PAR-01: strips UTF-8 BOM and parses HEAD/TRLR', () => {
     const ast = parseGedcom(SYNTHETIC_GEDCOM);
     assert.ok(ast.find((n) => n.tag === 'HEAD'));
     assert.ok(ast.find((n) => n.tag === 'TRLR'));
   });
 
-  it('resolves CONT/CONC continuations, @@ unescaping, and MyHeritage _ tags', () => {
+  it('TC-PAR-02: resolves CONT/CONC continuations, @@ unescaping, and custom _ tags', () => {
     const ast = parseGedcom(SYNTHETIC_GEDCOM);
 
     const i1 = ast.find((n) => n.xref === '@I1@');

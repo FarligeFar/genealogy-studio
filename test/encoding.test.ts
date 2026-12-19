@@ -1,9 +1,35 @@
+/**
+ * ============================================================================
+ * IEEE 829 Test Specification — Stage 1: GEDCOM Encoding Detector & Decoder
+ * ============================================================================
+ *
+ * 1. Test Suite Identifier: TS-STAGE1-ENCODING
+ * 2. Test Items: `src/encoding.ts` (`decodeGedcomBuffer`, `decodeAnsel`)
+ *
+ * 3. Purpose & Features to be Tested:
+ *    Verify automatic detection and decoding of UTF-8, UTF-16 LE/BE,
+ *    Windows-1252 (ANSI), and legacy GEDCOM ANSEL byte streams into Unicode.
+ *
+ * 4. Input / Preconditions:
+ *    Synthetic byte buffers constructed in memory with BOMs or `1 CHAR` headers.
+ *
+ * 5. Test Cases:
+ *    - TC-ENC-01: Decodes UTF-8 with BOM and preserves Nordic characters.
+ *    - TC-ENC-02: Decodes UTF-16LE and UTF-16BE with BOMs.
+ *    - TC-ENC-03: Decodes Windows-1252 (`CHAR ANSI`) extended Latin characters.
+ *    - TC-ENC-04: Decodes legacy GEDCOM ANSEL spacing and combining diacritics.
+ *
+ * 6. Pass/Fail Criteria:
+ *    All assertions pass with zero uncaught exceptions.
+ * ============================================================================
+ */
+
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { decodeGedcomBuffer } from '../src/encoding.js';
 
-describe('GEDCOM Encoding Detector & Decoder', () => {
-  it('decodes UTF-8 with BOM', () => {
+describe('TS-STAGE1-ENCODING: GEDCOM Encoding Detector & Decoder', () => {
+  it('TC-ENC-01: decodes UTF-8 with BOM', () => {
     const content = '0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Søren /Ågård/\n0 TRLR\n';
     const buf = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(content, 'utf8')]);
     const res = decodeGedcomBuffer(buf);
@@ -11,7 +37,7 @@ describe('GEDCOM Encoding Detector & Decoder', () => {
     assert.ok(res.text.includes('Søren /Ågård/'));
   });
 
-  it('decodes UTF-16LE and UTF-16BE with BOM', () => {
+  it('TC-ENC-02: decodes UTF-16LE and UTF-16BE with BOM', () => {
     const content = '0 HEAD\n1 CHAR UNICODE\n0 @I1@ INDI\n1 NAME Müller /Østergård/\n0 TRLR\n';
 
     const leBuf = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(content, 'utf16le')]);
@@ -32,7 +58,7 @@ describe('GEDCOM Encoding Detector & Decoder', () => {
     assert.ok(beRes.text.includes('Müller /Østergård/'));
   });
 
-  it('decodes Windows-1252 (CHAR ANSI)', () => {
+  it('TC-ENC-03: decodes Windows-1252 (CHAR ANSI)', () => {
     // 0xF8 = ø, 0xE6 = æ, 0xE5 = å in Windows-1252
     const prefix = Buffer.from('0 HEAD\n1 CHAR ANSI\n0 @I1@ INDI\n1 NAME S', 'ascii');
     const nameBytes = Buffer.from([0xf8, 0x72, 0x65, 0x6e, 0x20, 0x2f, 0xc6, 0x72, 0xf8, 0x2f]); // øren /Ærø/
@@ -44,7 +70,7 @@ describe('GEDCOM Encoding Detector & Decoder', () => {
     assert.ok(res.text.includes('Søren /Ærø/'));
   });
 
-  it('decodes legacy GEDCOM ANSEL with spacing and combining marks', () => {
+  it('TC-ENC-04: decodes legacy GEDCOM ANSEL with spacing and combining marks', () => {
     // In ANSEL: 0xB2 = ø, 0xEA + 'a' = å (combining ring above precedes 'a'), 0xE8 + 'u' = ü
     const prefix = Buffer.from('0 HEAD\n1 CHAR ANSEL\n0 @I1@ INDI\n1 NAME S', 'ascii');
     const nameBytes = Buffer.from([0xb2, 0x72, 0x65, 0x6e, 0x20, 0xea, 0x61, 0x20, 0x6d, 0xe8, 0x75, 0x6c, 0x6c, 0x65, 0x72]);

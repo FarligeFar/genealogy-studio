@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { decodeGedcomBuffer } from './encoding.js';
 import { normalizeGedcom } from './normalizer.js';
@@ -76,6 +76,7 @@ function main(): void {
     referenceYear,
     maxLivingAge,
   });
+  filteredModel.meta.inputFile = basename(inputPath);
 
   const quality = analyzeTreeQuality(filteredModel, referenceYear);
   const reportMd = renderQualityReport(filteredModel, quality, {

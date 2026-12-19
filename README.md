@@ -12,6 +12,7 @@ Turn a GEDCOM (`.ged`) family history export into presentable materials through 
 
 - [System Documentation](docs/system.md) — Top-level architecture, `output/model.json` schema, and privacy model
 - [Stage 1 Release Notes](docs/stages/stage-1.md) — Parser, date handling, quality checks, and CLI details
+- [Stage 2 Release Notes](docs/stages/stage-2.md) — Printable HTML + Print CSS family book generator
 
 ## Setup
 
@@ -49,3 +50,24 @@ node dist/src/cli.js --input data/18-12-2026.ged --out-dir output --privacy reda
 
 - `--privacy`: `full` (keep all data), `redact` (mask living individuals as `"Living"` while preserving family links), or `exclude` (omit living individuals and prune living-only media).
 - `--full-report`: emit all quality check items in `output/report.md` instead of capping each section at 50 items.
+
+## Stage 2 Usage
+
+Generate a printable HTML family book (`output/book.html`) from `output/model.json`, then open it in your browser and use **Print → Save as PDF**:
+
+### Book Modes (`--mode`)
+
+| Mode | Requires `--root`? | Description |
+| --- | --- | --- |
+| `all` *(default without `--root`)* | No | Entire tree grouped alphabetically by surname (`Living` / `Unknown Surname` last). |
+| `ancestors` *(default with `--root`)* | Yes (`--root <id>`) | Ahnentafel-numbered ancestor chapters upward from a starting person. |
+| `descendants` | Yes (`--root <id>`) | Descending generation chapters downward from an ancestor. |
+
+Combine any mode with `--lang en|da`, `--generations <n>`, `--title "..."`, `--input <model.json>`, and `--out <book.html>`:
+
+```bash
+npm run stage2
+npm run stage2 -- --lang da --out output/book-da.html
+npm run stage2 -- --mode ancestors --root I500001 --generations 8
+npm run stage2 -- --mode descendants --root I500100 --title "Family Descendants"
+```

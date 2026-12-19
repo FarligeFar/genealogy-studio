@@ -1,5 +1,6 @@
 import { parseGedcomDate } from './dates.js';
 import { findChild, findChildren } from './parser.js';
+import { decodeFormUrl } from './text.js';
 import {
   EventRecord,
   Family,
@@ -26,6 +27,7 @@ const INDI_ATTRIBUTE_TAGS = new Set([
   'DSCR',
   'IDNO',
   'SSN',
+  'NCHI',
 ]);
 
 const INDI_EVENT_TAGS = new Set([
@@ -183,12 +185,38 @@ class NormalizerContext {
   buildEvent(node: GedcomNode): EventRecord {
     const dateNode = findChild(node, 'DATE');
     const placNode = findChild(node, 'PLAC');
+    const addrNode = findChild(node, 'ADDR');
+    const ageNode = findChild(node, 'AGE');
+    const causNode = findChild(node, 'CAUS');
     const typeNode = findChild(node, 'TYPE');
     const emailNode = findChild(node, 'EMAIL');
+    const phonNode = findChild(node, 'PHON');
+    const wwwNode = findChild(node, 'WWW');
     const notes = findChildren(node, 'NOTE').map((n) => n.value).filter(Boolean);
     const sources = this.extractSourceCitations(node);
     const mediaIds = this.extractMediaIds(node);
     const customFields = collectCustomFields(node.children);
+
+    let address: string | undefined;
+    if (addrNode) {
+      const subParts = [
+        findChild(addrNode, 'ADR1')?.value,
+        findChild(addrNode, 'ADR2')?.value,
+        [findChild(addrNode, 'POST')?.value, findChild(addrNode, 'CITY')?.value]
+          .filter(Boolean)
+          .join(' '),
+        findChild(addrNode, 'STAE')?.value,
+        findChild(addrNode, 'CTRY')?.value,
+      ]
+        .map((p) => p?.trim())
+        .filter((p): p is string => Boolean(p));
+
+      if (subParts.length > 0) {
+        address = subParts.join(', ');
+      } else if (addrNode.value.trim()) {
+        address = addrNode.value.replace(/\s*\n\s*/g, ', ').trim();
+      }
+    }
 
     const description =
       node.value && node.value.toUpperCase() !== 'Y' ? node.value : undefined;
@@ -198,8 +226,13 @@ class NormalizerContext {
       ...(typeNode?.value ? { type: typeNode.value } : {}),
       ...(dateNode?.value ? { date: parseGedcomDate(dateNode.value) } : {}),
       ...(placNode?.value ? { place: placNode.value } : {}),
+      ...(address ? { address } : {}),
+      ...(ageNode?.value ? { age: ageNode.value } : {}),
+      ...(causNode?.value ? { cause: causNode.value } : {}),
       ...(description ? { description } : {}),
       ...(emailNode?.value ? { email: emailNode.value } : {}),
+      ...(phonNode?.value ? { phone: phonNode.value } : {}),
+      ...(wwwNode?.value ? { website: decodeFormUrl(wwwNode.value) } : {}),
       notes,
       sources,
       mediaIds,
