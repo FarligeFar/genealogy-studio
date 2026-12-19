@@ -22,6 +22,7 @@
  *      falls back safely on malformed percent sequences.
  *    - TC-TXT-03: Strips leaked `!important` margin and `data-path-to-node`
  *      HTML/CSS fragments from pasted rich-text notes.
+ *    - TC-TXT-04: Escapes HTML (`&#39;`) and XML/SVG (`&apos;`) special chars.
  *
  * 6. Pass/Fail Criteria:
  *    All assertions pass with zero uncaught exceptions.
@@ -30,7 +31,7 @@
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { cleanNoteText, decodeFormUrl } from '../src/text.js';
+import { cleanNoteText, decodeFormUrl, escapeHtml, escapeXml } from '../src/text.js';
 
 describe('TS-SHARED-TEXT: Shared Text Sanitization & URL Decoding', () => {
   it('TC-TXT-01: strips HTML tags, decodes entities, and removes leaked inline CSS', () => {
@@ -63,5 +64,11 @@ l>margin-right: 0px !important;" data-path-to-node="3">Da Per Munk Nielsen såle
       cleanNoteText(raw),
       'Orla Hoppe deler 236,2 cM.\nDa Per Munk Nielsen således deler DNA.'
     );
+  });
+
+  it('TC-TXT-04: escapes HTML and XML/SVG special characters consistently', () => {
+    const raw = `<a title="O'Brien & Co">1 < 2</a>`;
+    assert.equal(escapeHtml(raw), '&lt;a title=&quot;O&#39;Brien &amp; Co&quot;&gt;1 &lt; 2&lt;/a&gt;');
+    assert.equal(escapeXml(raw), '&lt;a title=&quot;O&apos;Brien &amp; Co&quot;&gt;1 &lt; 2&lt;/a&gt;');
   });
 });

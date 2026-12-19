@@ -1,4 +1,5 @@
 import { getLocale, LocaleCode, LocaleStrings } from '../i18n.js';
+import { formatLocalTimestamp, getDisplayName } from '../model-utils.js';
 import { EventRecord, FamilyTreeModel, Individual, Source, SourceCitation } from '../types.js';
 
 export type BookMode = 'ancestors' | 'descendants' | 'all';
@@ -53,11 +54,6 @@ export interface PlanOptions {
   sourceFile?: string;
 }
 
-function formatLocalTimestamp(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
 function getGenerationTitle(
   gen: number,
   mode: 'ancestors' | 'descendants',
@@ -74,12 +70,6 @@ function getGenerationTitle(
   if (gen === 3) return locale.book.genGrandchildren;
   if (gen === 4) return locale.book.genGreatGrandchildren;
   return locale.book.genGreatNGrandchildren(gen - 2, gen);
-}
-
-function getDisplayName(ind: Individual, locale: LocaleStrings): string {
-  const raw = ind.names[0]?.full?.trim();
-  if (!raw) return locale.bio.unknown;
-  return ind.isLiving && raw === 'Living' ? locale.bio.living : raw;
 }
 
 function getYearSpan(ind: Individual, locale: LocaleStrings): string | undefined {

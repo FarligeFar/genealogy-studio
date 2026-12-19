@@ -1,16 +1,10 @@
 import { getLocale, LocaleStrings } from '../i18n.js';
+import { escapeHtml } from '../text.js';
 import { FamilyTreeModel } from '../types.js';
 import { buildPersonBiography, PersonBiography } from './biography.js';
 import { BookPlan } from './planner.js';
 
-export function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+export { escapeHtml };
 
 function linkifyEscaped(escapedText: string): string {
   return escapedText.replace(/https?:\/\/[^\s<>"']+/g, (match) => {

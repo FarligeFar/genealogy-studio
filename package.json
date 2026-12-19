@@ -8,7 +8,8 @@
     "test": "tsc && node --test dist/test/*.test.js",
     "validate": "tsc && node dist/src/validate.js",
     "stage1": "tsc && node dist/src/cli.js",
-    "stage2": "tsc && node dist/src/book-cli.js"
+    "stage2": "tsc && node dist/src/book-cli.js",
+    "stage3": "tsc && node dist/src/charts-cli.js"
   },
   "keywords": [
     "genealogy",

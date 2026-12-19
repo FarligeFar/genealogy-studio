@@ -10,7 +10,7 @@ Genealogy Studio transforms a raw GEDCOM 5.5 / 5.5.1 (`.ged`) export—supportin
 | --- | --- | --- | --- |
 | **Stage 1** | Core Parser, Normalized Model, Privacy Filter & Data Quality Report | Complete | [Stage 1 Release Notes](stages/stage-1.md) |
 | **Stage 2** | Printable Family Book (Self-contained HTML + Print CSS → Browser PDF; remote media URLs in scope) | Complete | [Stage 2 Release Notes](stages/stage-2.md) |
-| **Stage 3** | Visual Charts & Posters (SVG / PDF) | Planned | — |
+| **Stage 3** | Visual Charts & Posters (SVG / PDF) | Complete | [Stage 3 Release Notes](stages/stage-3.md) |
 | **Stage 4** | Interactive Static Family Website (with local media cache in `output/media/`) | Planned | — |
 | **Stage 5** | Slide Decks & Branch Stories | Planned | — |
 | **Stage 6** | Data Quality Toolbox (Sniffer tools for dirty notes, name/tag anomalies, duplicate facts, fuzzy place typos & free-text privacy review) | Planned | — |
@@ -24,11 +24,12 @@ genealogy-studio/
 │   ├── system.md          # Top-level living system documentation (this file)
 │   └── stages/
 │       ├── stage-1.md     # Stage 1 release notes & implementation details
-│       └── stage-2.md     # Stage 2 release notes & implementation details
+│       ├── stage-2.md     # Stage 2 release notes & implementation details
+│       └── stage-3.md     # Stage 3 release notes & implementation details
 ├── output/                # Generated artifacts grouped by stage (git-ignored)
 │   ├── models/            # Stage 1: <privacy>/model.json, report.md
 │   ├── books/             # Stage 2: printable HTML books
-│   ├── charts/            # Stage 3: SVG / PDF posters (planned)
+│   ├── charts/            # Stage 3: SVG / HTML print posters
 │   ├── site/              # Stage 4: interactive static website (planned)
 │   ├── media/             # Stage 4: local cached photos (planned)
 │   ├── slides/            # Stage 5: slide decks & stories (planned)
@@ -36,7 +37,8 @@ genealogy-studio/
 ├── src/
 │   ├── types.ts           # Normalized FamilyTreeModel & GEDCOM AST interfaces
 │   ├── i18n.ts            # Shared localization registry (--lang en|da)
-│   ├── text.ts            # Shared text sanitization & URL decoding utilities
+│   ├── text.ts            # Shared text sanitization, URL decoding & HTML/XML escaping
+│   ├── model-utils.ts     # Shared timestamp, display-name, divorce & Stage 4-ready portrait helpers
 │   ├── encoding.ts        # File encoding detector & decoder (UTF-8/16, ANSI, ANSEL)
 │   ├── parser.ts          # GEDCOM 5.5.1 parser (BOM, CONT/CONC, @@, _ tags)
 │   ├── dates.ts           # Structured GEDCOM date parser & range comparators
@@ -51,7 +53,16 @@ genealogy-studio/
 │   │   ├── planner.ts     # Book chapter planner (ancestors, descendants, all)
 │   │   ├── biography.ts   # Biography, date & citation formatter
 │   │   └── html.ts        # Self-contained HTML + Print CSS book renderer
-│   └── book-cli.ts        # Stage 2 CLI entry point
+│   ├── book-cli.ts        # Stage 2 CLI entry point
+│   ├── charts/
+│   │   ├── layout.ts      # Shared traversal, cycle guards & Stage 4-ready photo resolver
+│   │   ├── theme.ts       # Themes (classic, modern, mono), SVG primitives & XML escaping
+│   │   ├── pedigree.ts    # Left-to-right orthogonal ancestor SVG renderer
+│   │   ├── fan.ts         # Radial 180° ancestor fan poster SVG renderer
+│   │   ├── descendants.ts # Top-to-bottom union/descendant SVG renderer
+│   │   ├── bowtie.ts      # Couple-centered bowtie SVG renderer (left/right ancestors + children)
+│   │   └── print-wrapper.ts # Companion HTML + @page print wrapper for PDF export
+│   └── charts-cli.ts      # Stage 3 CLI entry point
 └── test/
     ├── fixtures/
     │   └── synthetic.ts   # Shared synthetic GEDCOM fixtures (no private data)
@@ -63,8 +74,10 @@ genealogy-studio/
     ├── quality.test.ts    # Quality checks & report tests
     ├── model-integrity.test.ts # Referential & privacy invariant tests
     ├── i18n.test.ts       # Shared localization (en / da) tests
-    ├── text.test.ts       # Shared text sanitization & URL decoding tests
-    └── book.test.ts       # Stage 2 book planner, biography & HTML tests
+    ├── text.test.ts       # Shared text sanitization, URL decoding & escaping tests
+    ├── model-utils.test.ts # Shared model/display utility tests (portrait, divorce, names)
+    ├── book.test.ts       # Stage 2 book planner, biography & HTML tests
+    └── charts.test.ts     # Stage 3 SVG chart, bowtie, photo & print-wrapper tests
 ```
 
 ## Core Data Flow (Stage 1 → Stages 2–5)

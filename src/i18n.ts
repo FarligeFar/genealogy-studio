@@ -93,6 +93,27 @@ export interface LocaleStrings {
     modes: Record<'ancestors' | 'descendants' | 'all', string>;
     privacyModes: Record<'full' | 'redact' | 'exclude', string>;
   };
+  chart: {
+    printButton: string;
+    titlePedigree: (name: string) => string;
+    titleFan: (name: string) => string;
+    titleDescendants: (name: string) => string;
+    titleBowtie: (left: string, right: string) => string;
+    subtitleGenerations: (count: number) => string;
+    generationLabel: (gen: number) => string;
+    partnerLabel: string;
+    childrenLabel: string;
+    leftBranchLabel: (name: string) => string;
+    rightBranchLabel: (name: string) => string;
+    sourceLabel: string;
+    privacyLabel: string;
+    generatedLabel: string;
+    peopleCount: (count: number) => string;
+    emptyPlaceholder: string;
+    legendUnion: string;
+    legendDivorced: string;
+    chartTypes: Record<'pedigree' | 'fan' | 'descendants' | 'bowtie', string>;
+  };
 }
 
 const EN_LOCALE: LocaleStrings = {
@@ -240,6 +261,33 @@ const EN_LOCALE: LocaleStrings = {
       exclude: 'exclude',
     },
   },
+  chart: {
+    printButton: 'Print / Save as PDF',
+    titlePedigree: (name) => `Pedigree Chart — ${name}`,
+    titleFan: (name) => `Fan Chart — ${name}`,
+    titleDescendants: (name) => `Descendant Chart — ${name}`,
+    titleBowtie: (left, right) => `Bowtie Chart — ${left} & ${right}`,
+    subtitleGenerations: (count) =>
+      count === 1 ? '1 generation' : `${count} generations`,
+    generationLabel: (gen) => `Gen ${gen}`,
+    partnerLabel: 'Partner',
+    childrenLabel: 'Children',
+    leftBranchLabel: (name) => `${name}'s Ancestors`,
+    rightBranchLabel: (name) => `${name}'s Ancestors`,
+    sourceLabel: 'Source',
+    privacyLabel: 'Privacy',
+    generatedLabel: 'Generated',
+    peopleCount: (count) => (count === 1 ? '1 person' : `${count} people`),
+    emptyPlaceholder: 'Unknown',
+    legendUnion: 'Union / Married',
+    legendDivorced: 'Divorced / Separated',
+    chartTypes: {
+      pedigree: 'Pedigree',
+      fan: 'Fan',
+      descendants: 'Descendants',
+      bowtie: 'Bowtie',
+    },
+  },
 };
 
 const DA_LOCALE: LocaleStrings = {
@@ -371,6 +419,33 @@ const DA_LOCALE: LocaleStrings = {
       full: 'fuld',
       redact: 'sløret',
       exclude: 'udeladt',
+    },
+  },
+  chart: {
+    printButton: 'Udskriv / Gem som PDF',
+    titlePedigree: (name) => `Anetavle — ${name}`,
+    titleFan: (name) => `Vifteoversigt — ${name}`,
+    titleDescendants: (name) => `Efterkommertavle — ${name}`,
+    titleBowtie: (left, right) => `Sløjfeoversigt — ${left} & ${right}`,
+    subtitleGenerations: (count) =>
+      count === 1 ? '1 generation' : `${count} generationer`,
+    generationLabel: (gen) => `Gen ${gen}`,
+    partnerLabel: 'Partner',
+    childrenLabel: 'Børn',
+    leftBranchLabel: (name) => `Aner til ${name}`,
+    rightBranchLabel: (name) => `Aner til ${name}`,
+    sourceLabel: 'Kilde',
+    privacyLabel: 'Privatliv',
+    generatedLabel: 'Genereret',
+    peopleCount: (count) => (count === 1 ? '1 person' : `${count} personer`),
+    emptyPlaceholder: 'Ukendt',
+    legendUnion: 'Forhold / Gift',
+    legendDivorced: 'Skilt / Separeret',
+    chartTypes: {
+      pedigree: 'Anetavle',
+      fan: 'Vifte',
+      descendants: 'Efterkommere',
+      bowtie: 'Sløjfe',
     },
   },
 };
