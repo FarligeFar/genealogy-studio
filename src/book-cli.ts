@@ -14,8 +14,8 @@ Usage:
   node dist/src/book-cli.js [options]
 
 Options:
-  -i, --input <path>        Path to Stage 1 model.json (default: output/model.json)
-  -o, --out <path>          Output HTML book path (default: output/book.html)
+  -i, --input <path>        Path to Stage 1 model.json (default: output/models/redact/model.json)
+  -o, --out <path>          Output HTML book path (default: output/books/book.html)
   -m, --mode <mode>         Book mode: ancestors | descendants | all (default: ancestors if --root, else all)
   -l, --lang <en|da>        Output language: en | da (default: en)
   -r, --root <id>           Starting individual ID (e.g. I500001) for ancestors/descendants
@@ -28,8 +28,8 @@ Options:
 function main(): void {
   const { values } = parseArgs({
     options: {
-      input: { type: 'string', short: 'i', default: 'output/model.json' },
-      out: { type: 'string', short: 'o', default: 'output/book.html' },
+      input: { type: 'string', short: 'i', default: 'output/models/redact/model.json' },
+      out: { type: 'string', short: 'o', default: 'output/books/book.html' },
       mode: { type: 'string', short: 'm' },
       lang: { type: 'string', short: 'l', default: 'en' },
       root: { type: 'string', short: 'r' },

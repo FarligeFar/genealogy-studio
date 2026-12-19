@@ -36,7 +36,7 @@ Validate that a specific `.ged` file parses cleanly and passes data model integr
 npm run validate -- data/18-12-2026.ged
 ```
 
-Parse a GEDCOM file into `output/model.json` and `output/report.md` (defaults to `data/18-12-2026.ged` with `--privacy redact`):
+Parse a GEDCOM file into `output/models/<privacy>/model.json` and `report.md` (defaults to `data/18-12-2026.ged` with `--privacy redact`):
 
 ```bash
 npm run stage1
@@ -45,7 +45,7 @@ npm run stage1
 Or pass custom CLI options:
 
 ```bash
-node dist/src/cli.js --input data/18-12-2026.ged --out-dir output --privacy redact --max-age 110 --full-report
+node dist/src/cli.js --input data/18-12-2026.ged --out-dir output/models/full --privacy full --max-age 110 --full-report
 ```
 
 - `--privacy`: `full` (keep all data), `redact` (mask living individuals as `"Living"` while preserving family links), or `exclude` (omit living individuals and prune living-only media).
@@ -53,7 +53,7 @@ node dist/src/cli.js --input data/18-12-2026.ged --out-dir output --privacy reda
 
 ## Stage 2 Usage
 
-Generate a printable HTML family book (`output/book.html`) from `output/model.json`, then open it in your browser and use **Print → Save as PDF**:
+Generate a printable HTML family book (`output/books/book.html`) from `output/models/redact/model.json`, then open it in your browser and use **Print → Save as PDF**:
 
 ### Book Modes (`--mode`)
 
@@ -67,7 +67,7 @@ Combine any mode with `--lang en|da`, `--generations <n>`, `--title "..."`, `--i
 
 ```bash
 npm run stage2
-npm run stage2 -- --lang da --out output/book-da.html
-npm run stage2 -- --mode ancestors --root I500001 --generations 8
+npm run stage2 -- --lang da --out output/books/book-da.html
+npm run stage2 -- --mode ancestors --root I500001 --generations 6 --lang da --out output/books/ancestors-i500001-da.html
 npm run stage2 -- --mode descendants --root I500100 --title "Family Descendants"
 ```

@@ -17,7 +17,7 @@ Usage:
 
 Options:
   -i, --input <path>     Path to input .ged file (default: data/18-12-2026.ged)
-  -o, --out-dir <path>   Output directory (default: output)
+  -o, --out-dir <path>   Output directory (default: output/models/<privacy>)
   -p, --privacy <mode>   Privacy mode: full | redact | exclude (default: redact)
       --max-age <years>  Max age before assuming deceased (default: 110)
       --ref-year <year>  Reference year for age/date checks (default: current year)
@@ -30,7 +30,7 @@ function main(): void {
   const { values } = parseArgs({
     options: {
       input: { type: 'string', short: 'i', default: 'data/18-12-2026.ged' },
-      'out-dir': { type: 'string', short: 'o', default: 'output' },
+      'out-dir': { type: 'string', short: 'o' },
       privacy: { type: 'string', short: 'p', default: 'redact' },
       'max-age': { type: 'string', default: '110' },
       'ref-year': { type: 'string' },
@@ -65,7 +65,7 @@ function main(): void {
   }
 
   const inputPath = resolve(values.input);
-  const outDir = resolve(values['out-dir']);
+  const outDir = resolve(values['out-dir'] ?? `output/models/${privacyMode}`);
 
   const rawBytes = readFileSync(inputPath);
   const { text: rawGedcom, detectedEncoding } = decodeGedcomBuffer(rawBytes);

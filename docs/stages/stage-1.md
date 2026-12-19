@@ -48,5 +48,5 @@ Generates `output/report.md` with tree statistics (counts, sex breakdown, date s
 npm test
 npm run validate -- data/18-12-2026.ged
 npm run stage1
-node dist/src/cli.js --input data/18-12-2026.ged --out-dir output --privacy redact --max-age 110 --full-report
+node dist/src/cli.js --input data/18-12-2026.ged --out-dir output/models/redact --privacy redact --max-age 110 --full-report
 ```

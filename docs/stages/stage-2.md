@@ -21,7 +21,7 @@ Also builds:
 
 ### 2. Biography & Citation Formatter ([src/book/biography.ts](../../src/book/biography.ts), [src/text.ts](../../src/text.ts))
 - Formats vital events (`BIRT`, `CHR`/`BAPM`, `DEAT`, `BURI`), attributes (`RESI`, `OCCU`, `EDUC`, `TITL`, `NCHI`), alternate names (`_MARNM`, `_FORMERNAME`, `NICK`), `ADDR` sub-fields, `AGE`, `CAUS`, `PHON`, decoded `WWW` links (`decodeFormUrl()`), parent links, spouse/union links (including `MARR`, `DIV`, `ENGA`, `MARC`, and `EVEN`), children, notes, and numbered source citations.
-- Sorts life events and attributes in **chronological order** (with undated entries placed at the end) and formats each line as **`Event title: date, age - event details - location`**.
+- Sorts life events and attributes in **chronological order** (with undated entries placed at the end) and formats each line as **`Event title: date (age) - event details - location`**.
 - Maps contact-only `RESI` records to **`Contact:`** / **`Kontakt:`**, skips completely empty stray `FAM` records, uses localized `Unknown`/`Ukendt` for missing partners, and uses dynamic family relationship headings based on `FAM` events (`MARR` → `Marriage`/`Ægteskab`, `MYHERITAGE:REL_PARTNERS` → `Partners`/`Partnere`, `MYHERITAGE:REL_UNKNOWN` → `Relationship (unknown status)`/`Forhold (ukendt status)`, `DIV` → `Divorced`/`Skilt`, `ENGA` → `Engaged`/`Forlovet`, otherwise `Relationship`/`Forhold`).
 - Translates nested date qualifiers (`FROM AFT ... TO ABT ...`, `FROM BEF ... TO AFT ...`), `About` age prefixes (`alder ca. ...`), vendor `EVEN` codes (`MYHERITAGE:BABY_NAMING`, `MYHERITAGE:LINEAGE`, `Degree`, `Illness`, `Move`, `Funeral`, `Death of Spouse`, `Marriage`, `Alternate Christening`, `Comment`), strips trailing colons on custom `EVEN` types, filters internal `Current address:1`/`Current occupation:1` flags, and renders localized `date unknown`/`dato ukendt` for empty vital events.
 - Uses shared `cleanNoteText()` ([src/text.ts](../../src/text.ts)) to strip embedded HTML tags, decode named/numeric/double-encoded HTML entities, and remove leaked inline CSS / `data-*` attribute fragments from `NOTE` fields without altering the source `.ged` file.
@@ -38,8 +38,8 @@ Also builds:
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `-i, --input <path>` | `output/model.json` | Input Stage 1 model file |
-| `-o, --out <path>` | `output/book.html` | Output HTML book path |
+| `-i, --input <path>` | `output/models/redact/model.json` | Input Stage 1 model file |
+| `-o, --out <path>` | `output/books/book.html` | Output HTML book path |
 | `-m, --mode <mode>` | `ancestors` if `--root`, else `all` | `all` (by surname), `ancestors` (upward Ahnentafel), or `descendants` (downward generations) |
 | `-l, --lang <en\|da>` | `en` | Output localization (`en` or `da`) |
 | `-r, --root <id>` | — | Starting individual ID (required for `ancestors` / `descendants`) |
@@ -49,14 +49,14 @@ Also builds:
 ## CLI Usage
 
 ```bash
-# Full tree grouped by surname -> output/book.html (English default)
+# Full tree grouped by surname -> output/books/book.html (English default)
 npm run stage2
 
 # Danish family book (--lang da)
-npm run stage2 -- --lang da --out output/book-da.html
+npm run stage2 -- --lang da --out output/books/book-da.html
 
 # Ancestor book starting from an individual
-npm run stage2 -- --mode ancestors --root I500001 --generations 8 --lang da
+npm run stage2 -- --mode ancestors --root I500001 --generations 6 --lang da --out output/books/ancestors-i500001-da.html
 
 # Descendant book from an ancestor
 npm run stage2 -- --mode descendants --root I500100 --title "Lindbæk Descendants"

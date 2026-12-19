@@ -153,7 +153,8 @@ function formatEventText(
     ? ev.age.replace(/^About\s+/i, `${locale.date.about} `)
     : undefined;
   const ageStr = localizedAge ? `${locale.bio.age} ${localizedAge}` : undefined;
-  const dateAndAge = [dateStr, ageStr].filter(Boolean).join(', ');
+  const dateAndAge =
+    dateStr && ageStr ? `${dateStr} (${ageStr})` : dateStr || ageStr || '';
 
   const cleanedNotes = ev.notes
     .map(cleanNoteText)

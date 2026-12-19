@@ -222,7 +222,7 @@ export function renderBookHtml(model: FamilyTreeModel, plan: BookPlan): string {
       margin: 20mm 18mm 22mm 18mm;
       @bottom-center {
         content: counter(page);
-        font-family: "Segoe UI", system-ui, sans-serif;
+        font-family: Georgia, "Times New Roman", serif;
         font-size: 9pt;
         color: #5a6572;
       }
@@ -238,13 +238,14 @@ export function renderBookHtml(model: FamilyTreeModel, plan: BookPlan): string {
       --border: #d8dee6;
       --bg-soft: #f7f9fb;
       --accent: #2c4a6e;
+      --font-book: Georgia, "Times New Roman", serif;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       color: var(--ink);
       background: #eef1f5;
-      font-family: Georgia, "Times New Roman", serif;
+      font-family: var(--font-book);
       font-variant-numeric: lining-nums;
       font-size: 10.5pt;
       line-height: 1.5;
@@ -290,11 +291,9 @@ export function renderBookHtml(model: FamilyTreeModel, plan: BookPlan): string {
       font-size: 28pt;
       margin: 0 0 12px 0;
       color: var(--accent);
-      font-family: "Segoe UI", system-ui, sans-serif;
     }
     .title-subtitle {
       color: var(--muted);
-      font-family: "Segoe UI", system-ui, sans-serif;
       font-size: 11pt;
       margin-top: 8px;
     }
@@ -304,7 +303,6 @@ export function renderBookHtml(model: FamilyTreeModel, plan: BookPlan): string {
       margin-bottom: 14mm;
     }
     .toc h2 {
-      font-family: "Segoe UI", system-ui, sans-serif;
       color: var(--accent);
       border-bottom: 2px solid var(--accent);
       padding-bottom: 4px;
@@ -316,7 +314,6 @@ export function renderBookHtml(model: FamilyTreeModel, plan: BookPlan): string {
       display: grid;
       grid-template-columns: max-content 1fr;
       gap: 6px 18px;
-      font-family: "Segoe UI", system-ui, sans-serif;
       font-size: 10pt;
       max-width: 140mm;
     }
@@ -324,8 +321,8 @@ export function renderBookHtml(model: FamilyTreeModel, plan: BookPlan): string {
     .colophon-list dd { margin: 0; }
     .idx-ref {
       color: var(--accent);
-      font-family: Consolas, monospace;
-      font-size: 8pt;
+      font-size: 8.5pt;
+      font-variant-numeric: tabular-nums;
     }
     .chapter { break-before: page; margin-top: 14mm; }
     .chapter-header {
@@ -337,15 +334,14 @@ export function renderBookHtml(model: FamilyTreeModel, plan: BookPlan): string {
     }
     .chapter-header h2 {
       margin: 0;
-      font-family: "Segoe UI", system-ui, sans-serif;
       font-size: 16pt;
       color: var(--accent);
     }
     .chapter-subtitle {
       margin: 2px 0 0 0;
       color: var(--muted);
-      font-family: "Segoe UI", system-ui, sans-serif;
       font-size: 9.5pt;
+      font-style: italic;
     }
     .person-card {
       border: 1px solid var(--border);
@@ -365,8 +361,7 @@ export function renderBookHtml(model: FamilyTreeModel, plan: BookPlan): string {
     }
     .person-header h3 {
       margin: 0;
-      font-family: "Segoe UI", system-ui, sans-serif;
-      font-size: 12pt;
+      font-size: 12.5pt;
       color: var(--ink);
     }
     .badge {
@@ -377,15 +372,15 @@ export function renderBookHtml(model: FamilyTreeModel, plan: BookPlan): string {
       border-radius: 3px;
       padding: 1px 6px;
       font-size: 8.5pt;
+      font-weight: 600;
       margin-right: 6px;
     }
     .lifespan, .alt-names {
       color: var(--muted);
-      font-family: "Segoe UI", system-ui, sans-serif;
-      font-size: 9pt;
+      font-size: 9.2pt;
       margin-top: 2px;
     }
-    .rec-id { font-family: Consolas, monospace; font-size: 8.5pt; color: var(--muted); }
+    .rec-id { font-size: 8.5pt; color: var(--muted); }
     .portrait img {
       width: 68px;
       height: 82px;
@@ -411,7 +406,7 @@ export function renderBookHtml(model: FamilyTreeModel, plan: BookPlan): string {
       font-style: italic;
     }
     .notes p { break-inside: avoid; }
-    .cites { font-family: "Segoe UI", system-ui, sans-serif; font-size: 7.5pt; margin-left: 2px; }
+    .cites { font-size: 7.5pt; margin-left: 2px; }
     .sources-list { padding-left: 34px; font-size: 9.5pt; }
     .sources-list li { margin-bottom: 4px; break-inside: avoid; }
     .index-list {

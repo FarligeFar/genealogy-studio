@@ -24,7 +24,13 @@ genealogy-studio/
 │   └── stages/
 │       ├── stage-1.md     # Stage 1 release notes & implementation details
 │       └── stage-2.md     # Stage 2 release notes & implementation details
-├── output/                # Generated artifacts: model.json, report.md (git-ignored)
+├── output/                # Generated artifacts grouped by stage (git-ignored)
+│   ├── models/            # Stage 1: <privacy>/model.json, report.md
+│   ├── books/             # Stage 2: printable HTML books
+│   ├── charts/            # Stage 3: SVG / PDF posters (planned)
+│   ├── site/              # Stage 4: interactive static website (planned)
+│   ├── media/             # Stage 4: local cached photos (planned)
+│   └── slides/            # Stage 5: slide decks & stories (planned)
 ├── src/
 │   ├── types.ts           # Normalized FamilyTreeModel & GEDCOM AST interfaces
 │   ├── i18n.ts            # Shared localization registry (--lang en|da)
@@ -72,10 +78,10 @@ GedcomNode[] (AST)
 FamilyTreeModel (raw)
   │
   ▼  applyPrivacyFilter()   [src/privacy.ts]
-output/model.json ─────────▶ Consumed by Stages 2–5
+output/models/<privacy>/model.json ──▶ Consumed by Stages 2–5
   │
   ▼  analyzeTreeQuality()   [src/quality.ts + src/report.ts]
-output/report.md
+output/models/<privacy>/report.md
 ```
 
 ## Normalized Data Model (`output/model.json`)

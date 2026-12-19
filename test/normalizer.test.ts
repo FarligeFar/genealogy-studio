@@ -19,6 +19,9 @@
  *      with Danish UTF-8 characters and custom tags.
  *    - TC-NRM-02: Preserves German, French, Polish, and Spanish UTF-8
  *      characters in names and places verbatim.
+ *    - TC-NRM-03: Extracts `ADDR` sub-fields, `AGE`, `CAUS`, `PHON`, and `WWW`
+ *      from events/attributes.
+ *    - TC-NRM-04: Preserves Cyrillic UTF-8 characters verbatim.
  *
  * 6. Pass/Fail Criteria:
  *    All assertions pass with zero uncaught exceptions.
@@ -99,5 +102,24 @@ describe('TS-STAGE1-NORMALIZER: GEDCOM Normalizer', () => {
     assert.equal(resi.phone, '+45 12345678');
     assert.equal(resi.website, 'Facebook: https://www.facebook.com/profile.php?id=123');
     assert.equal(model.individuals['I11'].death?.cause, 'Pneumonia');
+  });
+
+  it('TC-NRM-04: preserves Cyrillic UTF-8 characters verbatim', () => {
+    const cyrillicGed = `0 HEAD
+1 GEDC
+2 VERS 5.5.1
+1 CHAR UTF-8
+0 @I12@ INDI
+1 NAME Василий /Герасимов/
+1 BIRT
+2 PLAC Київ, Україна
+0 TRLR`;
+
+    const model = normalizeGedcom(parseGedcom(cyrillicGed));
+    const ind = model.individuals['I12'];
+    assert.equal(ind.names[0].full, 'Василий Герасимов');
+    assert.equal(ind.names[0].given, 'Василий');
+    assert.equal(ind.names[0].surname, 'Герасимов');
+    assert.equal(ind.birth?.place, 'Київ, Україна');
   });
 });

@@ -47,6 +47,11 @@
  *    - TC-BOOK-10: Dual `FAMC` records receive unique `#Na` / `#Nb` Ahnentafel
  *      branch labels propagated to ancestors with an explanatory chapter note,
  *      while technical metadata resides in the Colophon section.
+ *    - TC-BOOK-11: Skips empty stray `FAM` records, renders `Forhold: Ukendt`
+ *      for real unknown-partner families, localizes `AGE About`, filters
+ *      MyHeritage noise notes, translates Danish `EVEN.TYPE` labels, sets
+ *      dynamic `relationshipLabel` for `DIV`/`ENGA`/`REL_PARTNERS`, and
+ *      deduplicates empty `MYHERITAGE:REL_*` lines.
  *
  * 6. Pass/Fail Criteria:
  *    All assertions pass with zero uncaught exceptions.
@@ -222,7 +227,7 @@ izing: border-box; color: #333333; font-family: Arial; letter-s`;
     const bio = buildPersonBiography(model.individuals['I3'], model, plan.sourceNumberById);
     assert.equal(
       bio.facts[0].text,
-      'from 1998 to Nov 2001, age 20 - Datamatiker - Hillerød Erhvervsakademi'
+      'from 1998 to Nov 2001 (age 20) - Datamatiker - Hillerød Erhvervsakademi'
     );
 
     const html = renderBookHtml(model, plan);
@@ -400,5 +405,116 @@ izing: border-box; color: #333333; font-family: Arial; letter-s`;
     assert.ok(!titlePage.includes('Source:'));
     assert.ok(html.includes('@bottom-center'));
     assert.ok(html.includes('id="chapter-colophon"'));
+  });
+
+  it('TC-BOOK-11: covers stray FAM, unknown partner, About age, noise flags, Danish EVEN labels, and REL headings', () => {
+    const edgeGed = `0 HEAD
+1 GEDC
+2 VERS 5.5.1
+0 @I1@ INDI
+1 NAME Main /Person/
+1 FAMS @F_STRAY@
+1 FAMS @F_UNKNOWN_PARTNER@
+1 FAMS @F_PARTNERS@
+1 FAMS @F_DIV@
+1 FAMS @F_ENGA@
+1 RESI
+2 DATE 1990
+2 AGE About 30-31
+2 NOTE Current address:1
+2 PLAC København
+1 OCCU Engineer
+2 NOTE Current occupation:1
+1 EVEN Test degree
+2 TYPE Degree
+1 EVEN Test illness
+2 TYPE Illness
+1 EVEN Test move
+2 TYPE Move
+1 EVEN Test funeral
+2 TYPE Funeral
+1 EVEN Test spouse death
+2 TYPE Death of Spouse
+1 EVEN Test marriage
+2 TYPE Marriage
+1 EVEN Test alt chr
+2 TYPE Alternate Christening
+1 EVEN Test comment
+2 TYPE Comment
+1 EVEN Test lineage
+2 TYPE MYHERITAGE:LINEAGE
+0 @I2@ INDI
+1 NAME Child /Only/
+1 FAMC @F_UNKNOWN_PARTNER@
+0 @I3@ INDI
+1 NAME Partner /One/
+1 FAMS @F_PARTNERS@
+0 @I4@ INDI
+1 NAME Ex /Spouse/
+1 FAMS @F_DIV@
+0 @I5@ INDI
+1 NAME Fiance /Person/
+1 FAMS @F_ENGA@
+0 @F_STRAY@ FAM
+1 HUSB @I1@
+0 @F_UNKNOWN_PARTNER@ FAM
+1 HUSB @I1@
+1 CHIL @I2@
+0 @F_PARTNERS@ FAM
+1 HUSB @I1@
+1 WIFE @I3@
+1 EVEN
+2 TYPE MYHERITAGE:REL_PARTNERS
+0 @F_DIV@ FAM
+1 HUSB @I1@
+1 WIFE @I4@
+1 DIV
+2 DATE 1995
+0 @F_ENGA@ FAM
+1 HUSB @I1@
+1 WIFE @I5@
+1 ENGA
+2 DATE 1988
+0 TRLR`;
+
+    const model = applyPrivacyFilter(normalizeGedcom(parseGedcom(edgeGed)), {
+      mode: 'full',
+      referenceYear: 2026,
+    });
+    const daPlan = planBook(model, { mode: 'all', lang: 'da' });
+    const daHtml = renderBookHtml(model, daPlan);
+    const cardStart = daHtml.indexOf('id="person-I1"');
+    const card = daHtml.slice(cardStart, daHtml.indexOf('</article>', cardStart));
+
+    // Empty stray FAM skipped, real unknown-partner FAM rendered as Forhold: Ukendt
+    assert.equal(card.match(/class="family-link"/g)?.length, 4);
+    assert.ok(card.includes('<strong>Forhold:</strong> Ukendt'));
+
+    // Dynamic relationship headings + empty MYHERITAGE:REL_PARTNERS not duplicated
+    assert.ok(card.includes('<strong>Partnere:</strong>'));
+    assert.ok(!card.includes('<strong>Partnere:</strong> dato ukendt'));
+    assert.ok(card.includes('<strong>Skilt:</strong>'));
+    assert.ok(card.includes('<strong>Forlovet:</strong>'));
+
+    // Localized AGE About + filtered noise flags
+    assert.ok(card.includes('alder ca. 30-31'));
+    assert.ok(!card.includes('alder About'));
+    assert.ok(!card.includes('Current address:1'));
+    assert.ok(!card.includes('Current occupation:1'));
+
+    // Translated Danish EVEN.TYPE labels
+    for (const label of [
+      'Grad',
+      'Sygdom',
+      'Flytning',
+      'Bisættelse / Begravelse',
+      'Ægtefælles død',
+      'Vielse',
+      'Anden dåb',
+      'Kommentar',
+      'Slægtslinje',
+    ]) {
+      assert.ok(card.includes(`<strong>${label}:</strong>`), `Missing Danish label: ${label}`);
+    }
   });
 });
