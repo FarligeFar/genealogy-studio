@@ -27,7 +27,7 @@ Also builds:
 - Deduplicates identical fact rows using the shared `normalizePlaceKey()` helper ([src/text.ts](../../src/text.ts)) so bilingual duplicates (e.g., `Danmark` vs `Denmark`) collapse into a single line while merging source citations.
 - Falls back to localized `Unknown`/`Ukendt` for individuals with empty GEDCOM names (`1 NAME  //`) so raw `@I...@` xrefs never leak into biographies or the Name Index.
 - Uses shared `cleanNoteText()` ([src/text.ts](../../src/text.ts)) to strip embedded HTML tags, decode named/numeric/double-encoded HTML entities, and remove leaked inline CSS / `data-*` attribute fragments from `NOTE` fields without altering the source `.ged` file.
-- Selects each person's primary portrait (`isPrimary: true` or first image) using `localFile ?? file` (remote URLs are in scope for Stage 2; unavailable links hide cleanly via `onerror`).
+- Selects each person's primary portrait (`isPrimary: true` or first image) using `localFile ?? file`. Once Stage 4 caches local files into `output/media/`, pass `model.cached.json` (or run Stage 4 with `--write-model`) to embed local photos instead of remote URLs; unavailable links hide cleanly via `onerror`.
 
 ### 3. Self-Contained HTML + Print CSS Renderer ([src/book/html.ts](../../src/book/html.ts), [src/book-cli.ts](../../src/book-cli.ts))
 - **Clean Cover (Page 1)** with title, counts, and date; **Table of Contents (Page 2)** on its own page; technical metadata (`Tilstand`, `Kilde`, `Privatliv`, `Genereret YYYY-MM-DD HH:MM`, counts) moved to a final **Colophon / Kolofon** page.

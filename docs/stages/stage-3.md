@@ -47,7 +47,7 @@ When `--photos` is enabled, portrait `<image>` elements automatically resolve `m
 ## Known Limitations & Deferred Scope
 
 1. **No direct PDF binary export:** PDF output uses the companion `.html` print wrapper (`@page` CSS + browser **Print → Save as PDF**) to preserve zero runtime dependencies (consistent with Stage 2).
-2. **Remote signed photo URLs until Stage 4:** When `--photos` is enabled, remote CDN URLs (e.g., MyHeritage signed URLs) require network access and can expire; some desktop SVG editors ignore external image URLs until Stage 4 caches local files into `output/media/` and populates `media.localFile`.
+2. **Remote signed photo URLs when uncached:** When `--photos` is enabled against an uncached Stage 1 `model.json`, remote CDN URLs require network access and can expire. Pass `output/models/<privacy>/model.cached.json` (or run Stage 4 with `--write-model`) to automatically embed local cached files from `output/media/`.
 3. **Wide descendant trees on paper:** Large multi-partner or wide-branch trees (e.g., 47 people across 5 generations and 7 partners) produce wide landscape SVGs (~3,400px+), which shrink significantly on A3 and are best viewed digitally or printed on A2/A1/banner paper.
 4. **High-generation fan chart density (`--generations 7–8`):** Outer rings with 64–128 wedges become narrow enough that long names may truncate on line 2.
 5. **Line crossings in extreme multi-partner trees:** Horizontal child-bus lanes are staggered vertically so different unions never merge, but vertical drop lines can still cross other horizontal lanes when partner order differs from child subtree order.

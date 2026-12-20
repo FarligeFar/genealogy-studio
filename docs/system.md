@@ -40,7 +40,7 @@ genealogy-studio/
 │   ├── types.ts           # Normalized FamilyTreeModel & GEDCOM AST interfaces
 │   ├── i18n.ts            # Shared localization registry (--lang en|da)
 │   ├── text.ts            # Shared text sanitization, URL decoding & HTML/XML escaping
-│   ├── model-utils.ts     # Shared timestamp, display-name, divorce & Stage 4-ready portrait helpers
+│   ├── model-utils.ts     # Shared timestamp, display-name, surname, relationship status & portrait helpers
 │   ├── encoding.ts        # File encoding detector & decoder (UTF-8/16, ANSI, ANSEL)
 │   ├── parser.ts          # GEDCOM 5.5.1 parser (BOM, CONT/CONC, @@, _ tags)
 │   ├── dates.ts           # Structured GEDCOM date parser & range comparators
@@ -69,7 +69,9 @@ genealogy-studio/
 │   │   └── cache.ts       # Stage 4 atomic resumable media cache & owner index
 │   ├── site/
 │   │   ├── data.ts        # Lean client payload & inverted media metadata index
-│   │   ├── assets.ts      # Zero-dependency CSS & hash-routed vanilla JS
+│   │   ├── styles.ts      # Theme-aware zero-dependency CSS (classic, modern, mono)
+│   │   ├── charts-client.ts # Dynamic browser SVG chart generators (pedigree, fan, descendants, bowtie)
+│   │   ├── assets.ts      # Hash-routed vanilla JS app shell composing styles & charts
 │   │   └── renderer.ts    # Static site emitter & Stage 3 interactive chart bundler
 │   ├── site-cli.ts        # Stage 4 CLI entry point
 │   └── publish-cli.ts     # Standalone WWW publish packager (npm run publish:site)

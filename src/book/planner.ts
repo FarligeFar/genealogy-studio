@@ -1,5 +1,5 @@
 import { getLocale, LocaleCode, LocaleStrings } from '../i18n.js';
-import { formatLocalTimestamp, getDisplayName } from '../model-utils.js';
+import { formatLocalTimestamp, getDisplayName, getEffectiveSurname } from '../model-utils.js';
 import { EventRecord, FamilyTreeModel, Individual, Source, SourceCitation } from '../types.js';
 
 export type BookMode = 'ancestors' | 'descendants' | 'all';
@@ -224,15 +224,7 @@ function planAllBySurname(model: FamilyTreeModel, locale: LocaleStrings): BookCh
   const groups = new Map<string, BookPersonEntry[]>();
 
   for (const ind of Object.values(model.individuals)) {
-    const primary = ind.names[0];
-    let groupKey: string;
-    if (ind.isLiving && primary?.full === 'Living') {
-      groupKey = locale.book.livingIndividuals;
-    } else if (primary?.surname?.trim()) {
-      groupKey = primary.surname.trim();
-    } else {
-      groupKey = locale.book.unknownSurname;
-    }
+    const groupKey = getEffectiveSurname(ind, locale);
 
     const list = groups.get(groupKey) ?? [];
     list.push({ individual: ind });

@@ -175,6 +175,11 @@ describe('TS-STAGE4-MEDIA: Local Media Cache', () => {
         res.end(FAKE_JPEG);
         return;
       }
+      if (path === '/huge') {
+        res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': '50000' });
+        res.end(Buffer.alloc(50000, 0xaa));
+        return;
+      }
       if (path === '/expired.jpg') {
         res.writeHead(403, { 'Content-Type': 'text/plain' });
         res.end('Forbidden');
@@ -345,5 +350,54 @@ describe('TS-STAGE4-MEDIA: Local Media Cache', () => {
     assert.equal(basename(res.model.media.M_VID.localFile!), 'UNLINKED-M_VID.mp4');
     assert.equal(basename(res.model.media.M_AUD.localFile!), 'UNLINKED-M_AUD.mp3');
     assert.equal(basename(res.model.media.M_UNK.localFile!), 'UNLINKED-M_UNK.bin');
+  });
+
+  it('TC-MEDIA-08: Enforces maxBytes guard, limit cap, retryFailed, and force re-download', async () => {
+    const mediaDir = join(tempRoot, 'cache-guards');
+    const model: FamilyTreeModel = {
+      meta: { privacyMode: 'full', inputFile: 'synthetic.ged', customFields: {} },
+      individuals: {},
+      families: {},
+      sources: {},
+      notes: {},
+      media: {
+        M_HUGE: { id: 'M_HUGE', file: `${baseUrl}/huge`, form: 'jpg', notes: [], customFields: {} },
+        M_A: { id: 'M_A', file: `${baseUrl}/soren.jpg`, form: 'jpg', notes: [], customFields: {} },
+        M_B: { id: 'M_B', file: `${baseUrl}/wedding.jpg`, form: 'jpg', notes: [], customFields: {} },
+      },
+    };
+
+    // Limit to 2 attempts: M_HUGE rejected by maxBytes (2048), M_A succeeds, M_B skipped by limit
+    const r1 = await cacheModelMedia(model, {
+      mediaDir,
+      maxBytes: 2048,
+      limit: 2,
+      onWarning: () => {},
+    });
+    assert.equal(r1.summary.failed, 1);
+    assert.equal(r1.summary.downloaded, 1);
+    assert.equal(r1.summary.skippedLimit, 1);
+    assert.equal(readdirSync(mediaDir).some((f) => f.endsWith('.part')), false);
+
+    // Retry with higher maxBytes: M_HUGE and M_B now succeed, M_A reused from cache
+    const r2 = await cacheModelMedia(model, {
+      mediaDir,
+      maxBytes: 100000,
+      retryFailed: true,
+      onWarning: () => {},
+    });
+    assert.equal(r2.summary.cached, 1);
+    assert.equal(r2.summary.downloaded, 2);
+    assert.equal(r2.summary.failed, 0);
+
+    // Force re-download refreshes all 3
+    const r3 = await cacheModelMedia(model, {
+      mediaDir,
+      maxBytes: 100000,
+      force: true,
+      onWarning: () => {},
+    });
+    assert.equal(r3.summary.downloaded, 3);
+    assert.equal(r3.summary.cached, 0);
   });
 });

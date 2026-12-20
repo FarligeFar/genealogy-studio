@@ -38,8 +38,10 @@ import { getLocale } from '../src/i18n.js';
 import {
   formatLocalTimestamp,
   getDisplayName,
+  getEffectiveSurname,
   getPrimaryPortrait,
   isFamilyDivorced,
+  resolveFamilyRelationshipStatus,
 } from '../src/model-utils.js';
 import { Family, FamilyTreeModel, Individual } from '../src/types.js';
 
@@ -184,5 +186,77 @@ describe('TS-SHARED-MODEL-UTILS: Shared Model & Display Utilities', () => {
       src: 'https://example.com/fallback.jpg',
       isLocal: false,
     });
+  });
+
+  it('TC-MU-05: classifies all 7 family relationship statuses including Danish Separation and Trolovelse', () => {
+    assert.equal(resolveFamilyRelationshipStatus(undefined), 'unknown');
+    assert.equal(resolveFamilyRelationshipStatus(makeFam([])), 'unknown');
+    assert.equal(
+      resolveFamilyRelationshipStatus(makeFam([{ tag: 'MARC', notes: [], sources: [], mediaIds: [] }])),
+      'contract'
+    );
+    assert.equal(
+      resolveFamilyRelationshipStatus(
+        makeFam([{ tag: 'EVEN', type: 'MYHERITAGE:REL_PARTNERS', notes: [], sources: [], mediaIds: [] }])
+      ),
+      'partners'
+    );
+    assert.equal(
+      resolveFamilyRelationshipStatus(
+        makeFam([{ tag: 'EVEN', type: 'Trolovelse', notes: [], sources: [], mediaIds: [] }])
+      ),
+      'engaged'
+    );
+    assert.equal(
+      resolveFamilyRelationshipStatus(makeFam([{ tag: 'MARR', notes: [], sources: [], mediaIds: [] }])),
+      'married'
+    );
+    assert.equal(
+      resolveFamilyRelationshipStatus(
+        makeFam([{ tag: 'EVEN', type: 'Separation', notes: [], sources: [], mediaIds: [] }])
+      ),
+      'separated'
+    );
+    assert.equal(
+      isFamilyDivorced(
+        makeFam([{ tag: 'EVEN', type: 'Separation', notes: [], sources: [], mediaIds: [] }])
+      ),
+      true
+    );
+    assert.equal(
+      resolveFamilyRelationshipStatus(
+        makeFam([
+          { tag: 'MARR', notes: [], sources: [], mediaIds: [] },
+          { tag: 'DIV', notes: [], sources: [], mediaIds: [] },
+        ])
+      ),
+      'divorced'
+    );
+  });
+
+  it('TC-MU-06: resolves effective surname precedence and redacted living label', () => {
+    const da = getLocale('da');
+    const en = getLocale('en');
+
+    assert.equal(
+      getEffectiveSurname(makeInd({ names: [{ full: 'A B', surname: 'Maiden', marriedName: 'Married', notes: [], sources: [] }] }), da),
+      'Maiden'
+    );
+    assert.equal(
+      getEffectiveSurname(makeInd({ names: [{ full: 'Else Eline', marriedName: 'Madsen', notes: [], sources: [] }] }), da),
+      'Madsen'
+    );
+    assert.equal(
+      getEffectiveSurname(makeInd({ names: [{ full: 'Klara', formerName: 'Olsen', notes: [], sources: [] }] }), da),
+      'Olsen'
+    );
+    assert.equal(
+      getEffectiveSurname(makeInd({ names: [{ full: 'Only', notes: [], sources: [] }] }), en),
+      'Unknown Surname'
+    );
+    assert.equal(
+      getEffectiveSurname(makeInd({ isLiving: true, names: [{ full: 'Living', notes: [], sources: [] }] }), da),
+      'Nulevende personer'
+    );
   });
 });

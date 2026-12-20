@@ -9,11 +9,16 @@ import { getYearSpan } from '../charts/layout.js';
 import { getLocale, LocaleCode } from '../i18n.js';
 import { buildMediaOwnerIndex } from '../media/cache.js';
 import {
+  FamilyRelationshipStatus,
   formatLocalTimestamp,
   getDisplayName,
+  getEffectiveSurname,
   getPrimaryPortrait,
   isFamilyDivorced,
+  resolveFamilyRelationshipStatus,
 } from '../model-utils.js';
+
+export type { FamilyRelationshipStatus };
 import { cleanNoteText } from '../text.js';
 import { EventRecord, FamilyTreeModel, Individual } from '../types.js';
 
@@ -70,15 +75,6 @@ export interface SitePerson {
   citations: number[];
   searchText: string;
 }
-
-export type FamilyRelationshipStatus =
-  | 'divorced'
-  | 'separated'
-  | 'married'
-  | 'engaged'
-  | 'partners'
-  | 'contract'
-  | 'unknown';
 
 export interface SiteFamily {
   id: string;
@@ -387,13 +383,7 @@ export function buildSiteData(
 
   for (const ind of Object.values(model.individuals)) {
     const bio = buildPersonBiography(ind, model, sourceNumberById, locale);
-    const primary = ind.names[0];
-    const surname = ind.isLiving && primary?.full === 'Living'
-      ? locale.book.livingIndividuals
-      : (primary?.surname?.trim() ||
-         primary?.marriedName?.trim() ||
-         primary?.formerName?.trim() ||
-         locale.book.unknownSurname);
+    const surname = getEffectiveSurname(ind, locale);
 
     surnameCounts.set(surname, (surnameCounts.get(surname) ?? 0) + 1);
 
@@ -540,47 +530,14 @@ export function buildSiteData(
         .map(cleanNoteText),
     ].filter(Boolean);
 
-    const hasEvent = (pred: (ev: EventRecord) => boolean) => fam.events.some(pred);
-    let relationshipStatus: FamilyRelationshipStatus = 'unknown';
-    if (
-      hasEvent((e) => {
-        const tag = e.tag.toUpperCase();
-        const type = e.type?.trim().toUpperCase() ?? '';
-        return tag === 'DIV' || type === 'DIV' || type === 'MYHERITAGE:REL_DIVORCED';
-      })
-    ) {
-      relationshipStatus = 'divorced';
-    } else if (
-      hasEvent((e) => {
-        const type = e.type?.trim().toUpperCase() ?? '';
-        return type === 'MYHERITAGE:REL_SEPARATED' || type === 'SEPARATION';
-      })
-    ) {
-      relationshipStatus = 'separated';
-    } else if (hasEvent((e) => e.tag.toUpperCase() === 'MARR')) {
-      relationshipStatus = 'married';
-    } else if (
-      hasEvent((e) => {
-        const tag = e.tag.toUpperCase();
-        const type = e.type?.trim().toUpperCase() ?? '';
-        return tag === 'ENGA' || type === 'MYHERITAGE:REL_ENGAGED' || type === 'TROLOVELSE';
-      })
-    ) {
-      relationshipStatus = 'engaged';
-    } else if (
-      hasEvent((e) => (e.type?.trim().toUpperCase() ?? '') === 'MYHERITAGE:REL_PARTNERS')
-    ) {
-      relationshipStatus = 'partners';
-    } else if (hasEvent((e) => e.tag.toUpperCase() === 'MARC')) {
-      relationshipStatus = 'contract';
-    }
+    const relationshipStatus = resolveFamilyRelationshipStatus(fam);
 
     families[fam.id] = {
       id: fam.id,
       title: getFamilyLabel(fam.id),
       ...(husband ? { husbandId: husband.id, husbandName: getDisplayName(husband, locale) } : {}),
       ...(wife ? { wifeId: wife.id, wifeName: getDisplayName(wife, locale) } : {}),
-      isDivorced: isFamilyDivorced(fam) || relationshipStatus === 'separated',
+      isDivorced: isFamilyDivorced(fam),
       relationshipStatus,
       children: fam.childrenIds
         .map((cid) => model.individuals[cid])

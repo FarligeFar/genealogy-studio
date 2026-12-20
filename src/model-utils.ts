@@ -13,6 +13,15 @@ export interface PortraitInfo {
   title?: string;
 }
 
+export type FamilyRelationshipStatus =
+  | 'divorced'
+  | 'separated'
+  | 'married'
+  | 'engaged'
+  | 'partners'
+  | 'contract'
+  | 'unknown';
+
 /**
  * Format a Date as `YYYY-MM-DD HH:MM` in local time for colophons and footers.
  */
@@ -32,20 +41,59 @@ export function getDisplayName(ind: Individual, locale: LocaleStrings): string {
 }
 
 /**
+ * Return the localized effective surname for grouping and filtering:
+ * `surname` → `marriedName` → `formerName` → `Unknown Surname` / `Ukendt efternavn`.
+ * Living redacted records return `Living Individuals` / `Nulevende personer`.
+ */
+export function getEffectiveSurname(ind: Individual, locale: LocaleStrings): string {
+  const primary = ind.names[0];
+  if (ind.isLiving && primary?.full === 'Living') {
+    return locale.book.livingIndividuals;
+  }
+  return (
+    primary?.surname?.trim() ||
+    primary?.marriedName?.trim() ||
+    primary?.formerName?.trim() ||
+    locale.book.unknownSurname
+  );
+}
+
+/**
+ * Classify a family record into one of 7 normalized relationship statuses
+ * using strict precedence (`divorced` → `separated` → `married` → `engaged` → `partners` → `contract` → `unknown`).
+ */
+export function resolveFamilyRelationshipStatus(family?: Family): FamilyRelationshipStatus {
+  if (!family) return 'unknown';
+  const has = (pred: (tag: string, type: string) => boolean) =>
+    family.events.some((ev) => pred(ev.tag.toUpperCase(), ev.type?.trim().toUpperCase() ?? ''));
+
+  if (has((tag, type) => tag === 'DIV' || type === 'DIV' || type === 'MYHERITAGE:REL_DIVORCED')) {
+    return 'divorced';
+  }
+  if (has((_, type) => type === 'MYHERITAGE:REL_SEPARATED' || type === 'SEPARATION')) {
+    return 'separated';
+  }
+  if (has((tag) => tag === 'MARR')) {
+    return 'married';
+  }
+  if (has((tag, type) => tag === 'ENGA' || type === 'MYHERITAGE:REL_ENGAGED' || type === 'TROLOVELSE')) {
+    return 'engaged';
+  }
+  if (has((_, type) => type === 'MYHERITAGE:REL_PARTNERS')) {
+    return 'partners';
+  }
+  if (has((tag) => tag === 'MARC')) {
+    return 'contract';
+  }
+  return 'unknown';
+}
+
+/**
  * Return `true` when a family record represents a divorced or separated union.
  */
 export function isFamilyDivorced(family?: Family): boolean {
-  if (!family) return false;
-  return family.events.some((ev) => {
-    const tag = ev.tag.toUpperCase();
-    const type = ev.type?.toUpperCase() ?? '';
-    return (
-      tag === 'DIV' ||
-      type === 'DIV' ||
-      type === 'MYHERITAGE:REL_DIVORCED' ||
-      type === 'MYHERITAGE:REL_SEPARATED'
-    );
-  });
+  const status = resolveFamilyRelationshipStatus(family);
+  return status === 'divorced' || status === 'separated';
 }
 
 function isLikelyImageMedia(media: MediaObject): boolean {

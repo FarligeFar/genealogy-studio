@@ -19,6 +19,8 @@ interface MeasuredNode {
   selfWidth: number;
   subtreeWidth: number;
   unionWidths: number[];
+  unionColWidths: number[];
+  multiCol: boolean;
   childMeasured: MeasuredNode[][];
 }
 
@@ -69,10 +71,11 @@ export function renderDescendantsChart(
 
   const measure = (node: DescendantNode): MeasuredNode => {
     const partnerCount = node.unions.filter((u) => u.partner).length;
-    const selfWidth = cardWidth + partnerCount * (cardWidth + coupleGap);
+    const multiCol = partnerCount >= 3;
 
     const childMeasured: MeasuredNode[][] = [];
     const unionWidths: number[] = [];
+    const unionColWidths: number[] = [];
 
     for (const union of node.unions) {
       const measuredChildren = union.children.map((c) => measure(c));
@@ -81,8 +84,26 @@ export function renderDescendantsChart(
         measuredChildren.reduce((sum, cm) => sum + cm.subtreeWidth, 0) +
         Math.max(0, measuredChildren.length - 1) * siblingGap;
       unionWidths.push(childrenTotal);
+      unionColWidths.push(Math.max(union.partner ? cardWidth : 0, childrenTotal));
     }
 
+    if (multiCol) {
+      let totalColW = cardWidth;
+      for (const colW of unionColWidths) {
+        if (colW > 0) totalColW += coupleGap + colW;
+      }
+      return {
+        node,
+        selfWidth: totalColW,
+        subtreeWidth: totalColW,
+        unionWidths,
+        unionColWidths,
+        multiCol: true,
+        childMeasured,
+      };
+    }
+
+    const selfWidth = cardWidth + partnerCount * (cardWidth + coupleGap);
     const totalChildrenWidth =
       unionWidths.reduce((sum, w) => sum + w, 0) +
       Math.max(0, unionWidths.filter((w) => w > 0).length - 1) * siblingGap;
@@ -92,6 +113,8 @@ export function renderDescendantsChart(
       selfWidth,
       subtreeWidth: Math.max(selfWidth, totalChildrenWidth),
       unionWidths,
+      unionColWidths,
+      multiCol: false,
       childMeasured,
     };
   };
@@ -126,6 +149,82 @@ export function renderDescendantsChart(
   const layoutAndDraw = (m: MeasuredNode, leftX: number, y: number): number => {
     const centerX = leftX + m.subtreeWidth / 2;
     const rowStartX = centerX - m.selfWidth / 2;
+    const childY = y + levelHeight;
+    const barY = y + cardHeight / 2;
+
+    if (m.multiCol) {
+      // 3+ partners: blood descendant on the left; each partner column centered directly over her own children
+      const indX = leftX;
+      const indCenterX = indX + cardWidth / 2;
+      drawCard(m.node.individual, indX, y);
+
+      let colLeft = indX + cardWidth + coupleGap;
+      let pIdx = 0;
+
+      for (let u = 0; u < m.node.unions.length; u++) {
+        const union = m.node.unions[u];
+        const colW = m.unionColWidths[u];
+        if (colW === 0) continue;
+
+        const colCenter = colLeft + colW / 2;
+        const linkClass = union.isDivorced ? 'chart-link chart-link-divorced' : 'chart-link';
+        let anchorX = colCenter;
+        let anchorY = y + cardHeight;
+
+        if (union.partner) {
+          const px = colCenter - cardWidth / 2;
+          drawCard(union.partner, px, y);
+          if (pIdx === 0 && Math.abs(px - (indX + cardWidth) - coupleGap) < 2) {
+            links.push(
+              `<line class="${linkClass}" x1="${(indX + cardWidth).toFixed(1)}" y1="${barY.toFixed(1)}" x2="${px.toFixed(1)}" y2="${barY.toFixed(1)}"/>`
+            );
+          } else {
+            const railY = y - 10 - (pIdx - (pIdx === 0 ? 0 : 1)) * 8;
+            const attachX = indCenterX + Math.min(cardWidth * 0.35, pIdx * 8);
+            links.push(
+              `<path class="${linkClass}" d="M ${attachX.toFixed(1)} ${y.toFixed(1)} V ${railY.toFixed(1)} H ${colCenter.toFixed(1)} V ${y.toFixed(1)}"/>`
+            );
+          }
+          pIdx += 1;
+        }
+
+        const children = m.childMeasured[u];
+        if (children.length > 0) {
+          const kidsW = m.unionWidths[u];
+          let childCursor = colCenter - kidsW / 2;
+          const childCenters: number[] = [];
+          for (const cm of children) {
+            const childPrimaryCenterX = layoutAndDraw(cm, childCursor, childY);
+            childCenters.push(childPrimaryCenterX);
+            childCursor += cm.subtreeWidth + siblingGap;
+          }
+          if (childCenters.length === 1 && Math.abs(anchorX - childCenters[0]) < 2) {
+            links.push(
+              `<line class="chart-link" x1="${anchorX.toFixed(1)}" y1="${anchorY.toFixed(1)}" x2="${anchorX.toFixed(1)}" y2="${childY.toFixed(1)}"/>`
+            );
+          } else {
+            const busY = y + cardHeight + topRailPad;
+            const minX = Math.min(anchorX, ...childCenters);
+            const maxX = Math.max(anchorX, ...childCenters);
+            links.push(
+              `<line class="chart-link" x1="${anchorX.toFixed(1)}" y1="${anchorY.toFixed(1)}" x2="${anchorX.toFixed(1)}" y2="${busY.toFixed(1)}"/>`
+            );
+            links.push(
+              `<line class="chart-link" x1="${minX.toFixed(1)}" y1="${busY.toFixed(1)}" x2="${maxX.toFixed(1)}" y2="${busY.toFixed(1)}"/>`
+            );
+            for (const ccx of childCenters) {
+              links.push(
+                `<line class="chart-link" x1="${ccx.toFixed(1)}" y1="${busY.toFixed(1)}" x2="${ccx.toFixed(1)}" y2="${childY.toFixed(1)}"/>`
+              );
+            }
+          }
+        }
+
+        colLeft += colW + coupleGap;
+      }
+
+      return indCenterX;
+    }
 
     const partnerUnions = m.node.unions.filter((u) => u.partner);
     const hasTwoPartners = partnerUnions.length === 2;
@@ -133,7 +232,6 @@ export function renderDescendantsChart(
     // Place the primary individual so multiple partners never chain through each other:
     // - 0 or 1 partner: [Individual] (— [Partner])
     // - 2 partners:     [Partner 1] — [Individual] — [Partner 2]
-    // - 3+ partners:    [Individual] — [Partner 1]   [Partner 2]   ... (with rail below connecting all to Individual)
     let indX = rowStartX;
     if (hasTwoPartners) {
       indX = rowStartX + cardWidth + coupleGap;
@@ -141,7 +239,6 @@ export function renderDescendantsChart(
     const indCenterX = indX + cardWidth / 2;
     drawCard(m.node.individual, indX, y);
 
-    const barY = y + cardHeight / 2;
     const unionAnchors: Array<{ anchorX: number; anchorY: number }> = [];
 
     if (hasTwoPartners) {
@@ -208,7 +305,6 @@ export function renderDescendantsChart(
       activeUnionWidths.reduce((sum, w) => sum + w, 0) +
       Math.max(0, activeUnionWidths.length - 1) * siblingGap;
     let cursorX = centerX - totalChildrenWidth / 2;
-    const childY = y + levelHeight;
 
     const activeUnionCount = m.childMeasured.filter((c) => c.length > 0).length;
     const localBusBand = Math.max(0, activeUnionCount - 1) * busStep;

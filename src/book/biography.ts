@@ -1,5 +1,6 @@
 import { dateToEarliestDays } from '../dates.js';
 import { getLocale, LocaleStrings } from '../i18n.js';
+import { resolveFamilyRelationshipStatus } from '../model-utils.js';
 import { cleanNoteText, normalizePlaceKey } from '../text.js';
 import { EventRecord, FamilyTreeModel, GedcomDate, Individual, SourceCitation } from '../types.js';
 
@@ -388,8 +389,7 @@ export function buildPersonBiography(
     const relEvent = fam.events.find(
       (e) => e.tag === 'EVEN' && e.type?.trim().toUpperCase().startsWith('MYHERITAGE:REL_')
     );
-    const enga = fam.events.find((e) => e.tag === 'ENGA');
-    const div = fam.events.find((e) => e.tag === 'DIV');
+    const status = resolveFamilyRelationshipStatus(fam);
 
     let relationshipLabel: string;
     if (marr) {
@@ -397,10 +397,14 @@ export function buildPersonBiography(
     } else if (relEvent?.type) {
       const mapped = locale.relLabels[relEvent.type.trim().toUpperCase()];
       relationshipLabel = mapped ?? locale.relLabels['MYHERITAGE:REL_OTHER'] ?? locale.book.marriageUnion;
-    } else if (div) {
+    } else if (status === 'divorced') {
       relationshipLabel = locale.eventLabels.DIV ?? 'Divorced';
-    } else if (enga) {
+    } else if (status === 'separated') {
+      relationshipLabel = locale.relLabels['MYHERITAGE:REL_SEPARATED'] ?? 'Separated';
+    } else if (status === 'engaged') {
       relationshipLabel = locale.eventLabels.ENGA ?? 'Engaged';
+    } else if (status === 'contract') {
+      relationshipLabel = locale.eventLabels.MARC ?? 'Marriage contract';
     } else {
       relationshipLabel = locale.relLabels['MYHERITAGE:REL_OTHER'] ?? 'Relationship';
     }

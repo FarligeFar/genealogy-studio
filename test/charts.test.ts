@@ -501,13 +501,31 @@ describe('TS-STAGE3-CHARTS: Visual Charts & Posters', () => {
     const levelHeight = cardY('C') - cardY('R');
     assert.ok(levelHeight > 122, `Expected expanded levelHeight > 122, got ${levelHeight}`);
 
-    // 2. Three distinct staggered busY lanes for C's 3 active unions
-    const busMatches = [...res.svg.matchAll(/<path class="chart-link" d="M [\d.]+ [\d.]+ V ([\d.]+)"\/>/g)];
-    const uniqueBusYs = new Set(busMatches.map((m) => Number(m[1])).filter((y) => y > cardY('C')));
-    assert.ok(
-      uniqueBusYs.size >= 3,
-      `Expected >= 3 distinct staggered busY lanes below C, got ${uniqueBusYs.size}: ${[...uniqueBusYs].join(', ')}`
-    );
+    // 2. Per-mother column alignment: each partner sits centered directly over her own children (zero crossing columns)
+    const cardBounds = (id: string) => {
+      const m = res.svg.match(
+        new RegExp(`data-id="${id}"><rect x="([\\d.]+)" y="([\\d.]+)" width="([\\d.]+)"`)
+      );
+      assert.ok(m, `Missing card ${id}`);
+      const x = Number(m[1]);
+      const w = Number(m[3]);
+      return { x, w, cx: x + w / 2, right: x + w };
+    };
+    const p1 = cardBounds('P1');
+    const p2 = cardBounds('P2');
+    const p3 = cardBounds('P3');
+    const k1 = cardBounds('K1');
+    const k1b = cardBounds('K1B');
+    const k2 = cardBounds('K2');
+    const k2b = cardBounds('K2B');
+    const k3 = cardBounds('K3');
+    const k3b = cardBounds('K3B');
+
+    assert.ok(Math.abs(p1.cx - (k1.cx + k1b.cx) / 2) < 1, 'P1 should center over K1/K1B');
+    assert.ok(Math.abs(p2.cx - (k2.cx + k2b.cx) / 2) < 1, 'P2 should center over K2/K2B');
+    assert.ok(Math.abs(p3.cx - (k3.cx + k3b.cx) / 2) < 1, 'P3 should center over K3/K3B');
+    assert.ok(k1b.right < k2.x, 'P1 children must stay left of P2 children');
+    assert.ok(k2b.right < k3.x, 'P2 children must stay left of P3 children');
 
     // 3. Clean simple lone-child chart has razor-straight vertical drop line (coupleGap === siblingGap)
     const simpleModel = buildMultiGenModel();
