@@ -5,7 +5,7 @@ Turn a GEDCOM (`.ged`) family history export into presentable materials through 
 1. **Stage 1 — Core Parser, Data Model & Quality Report:** Parse `.ged` files into a normalized JSON model with a privacy filter for living individuals and a data health report.
 2. **Stage 2 — Printable Family Book (HTML + Print CSS → PDF):** Generate a self-contained, print-ready HTML book (chapters by branch or generation, readable biographies, source citations, and an index) that exports to A4 PDF via browser Print-to-PDF.
 3. **Stage 3 — Visual Charts & Posters (SVG / PDF):** Export pedigree, fan, descendant, and bowtie charts as vector `.svg` posters with companion `@page` `.html` print wrappers (`en`/`da`, optional `--photos`).
-4. **Stage 4 — Interactive Family Website (Static Site):** Searchable profiles, tree navigation, timelines, and parish/place maps.
+4. **Stage 4 — Interactive Family Website & Local Media Cache:** Self-contained static site (`output/site/`) with instant search, person/family/source profiles, media gallery + lightbox (notes & multi-person tags), interactive Stage 3 charts (click-to-profile), and a resumable local media cache (`output/media/`).
 5. **Stage 5 — Slides & Branch Stories:** Curated presentations for family gatherings.
 6. **Stage 6 — Data Quality Toolbox:** Sniffer tools to hunt down dirty notes, name/tag anomalies, duplicate facts, fuzzy place typos, and free-text privacy risks for correction in the source tree.
 
@@ -15,6 +15,7 @@ Turn a GEDCOM (`.ged`) family history export into presentable materials through 
 - [Stage 1 Release Notes](docs/stages/stage-1.md) — Parser, date handling, quality checks, and CLI details
 - [Stage 2 Release Notes](docs/stages/stage-2.md) — Printable HTML + Print CSS family book generator
 - [Stage 3 Release Notes](docs/stages/stage-3.md) — Vector SVG charts & posters (pedigree, fan, descendants, bowtie)
+- [Stage 4 Release Notes](docs/stages/stage-4.md) — Interactive static website & atomic resumable local media cache
 
 ## Setup
 
@@ -95,3 +96,35 @@ npm run stage3 -- --type fan --lang da --theme modern --page a3 --photos
 npm run stage3 -- --type descendants --root I500005 --lang da --generations 8 --photos
 npm run stage3 -- --type bowtie --family F500002 --lang da --generations 4 --page a3 --photos
 ```
+
+## Stage 4 Usage
+
+Cache reachable remote photos into `output/media/` (atomic downloads, resumable `manifest.json`, single-hyphen `<ownerId>-<mediaId>.<ext>` filenames) and generate a self-contained interactive static website in `output/site/` (`index.html`, `styles.css`, `app.js`, `data.js`, `charts.js`, and `charts/*.svg`):
+
+```bash
+# Default build (English, classic theme, caches media + embeds Stage 3 charts)
+npm run stage4 -- --root I500001 --lang en --theme classic
+
+# Scoped media download for one person + ancestors (3 generations), Danish site
+npm run stage4 -- --person I500001 --scope ancestors --generations 3 --include-family-media --lang da
+
+# Offline rebuild reusing already-cached media and copying into output/site/media/
+npm run stage4 -- --skip-media --copy-media --root I500001 --lang en
+
+# Persist localFile paths back into model.json so Stages 2–3 reuse cached photos
+npm run stage4 -- --write-model --root I500001
+```
+
+Key options: `--input <model.json>`, `--out <dir>`, `--media-dir <dir>`, `--root <id>`, `--chart-roots <ids>`, `--family <id>`, `--generations <n>`, `--lang en|da`, `--theme classic|modern|mono`, `--title "..."`, `--no-charts`, `--no-photos`, `--person <ids>`, `--scope all|person|ancestors|descendants`, `--include-family-media`, `--skip-media`, `--force-media`, `--retry-failed`, `--copy-media`, `--write-model`, `--model-out <path>`, `--concurrency <n>`, `--timeout-ms <ms>`, `--max-mb <mb>`, `--limit <n>`.
+
+> **Windows PowerShell tip:** If `--title` contains `&`, run `node dist/src/site-cli.js ...` directly after `npm run build` to avoid `cmd.exe` inserting `^` escape characters through `npm.cmd`.
+
+### Publish Package (ready to upload to a web host root)
+
+Creates a completely standalone folder in `output/publish/<name>/` with all cached media copied into `media/`, zero `../` escaping paths, a portability check, and a privacy warning if `privacyMode` is `full`:
+
+```bash
+npm run publish:site -- --input output/models/bowtie-F500024/model.json --out output/publish/bowtie-F500024 --root I500001 --family F500024 --lang da --generations 4
+```
+
+Upload the **contents** of `output/publish/<name>/` directly to your web host root (add `--download-media` to fetch any missing remote media before packaging).

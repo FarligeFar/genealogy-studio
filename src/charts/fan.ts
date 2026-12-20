@@ -132,8 +132,11 @@ export function renderFanChart(
 
       const opacity = node ? '1' : '0.45';
       const pathD = describeWedgePath(cx, cy, rIn, rOut, startDeg, endDeg);
+      const wedgeAttrs = node
+        ? ` class="fan-wedge" data-person-id="${escapeXml(node.individual.id)}"`
+        : '';
       wedges.push(
-        `<path d="${pathD}" fill="${fill}" fill-opacity="${opacity}" stroke="${theme.cardStroke}" stroke-width="1"/>`
+        `<path d="${pathD}"${wedgeAttrs} fill="${fill}" fill-opacity="${opacity}" stroke="${theme.cardStroke}" stroke-width="1"/>`
       );
 
       if (!node) continue;
@@ -179,7 +182,7 @@ export function renderFanChart(
         `</text>`;
 
       labels.push(
-        `<g transform="translate(${labelPos.x.toFixed(1)}, ${labelPos.y.toFixed(1)}) rotate(${rot.toFixed(1)})">`,
+        `<g class="fan-label" data-person-id="${escapeXml(node.individual.id)}" transform="translate(${labelPos.x.toFixed(1)}, ${labelPos.y.toFixed(1)}) rotate(${rot.toFixed(1)})">`,
         nameMarkup,
         years
           ? `<text x="0" y="${yearY.toFixed(1)}" text-anchor="middle" class="fan-years" font-size="${yearSize}">${escapeXml(years)}</text>`
@@ -191,12 +194,13 @@ export function renderFanChart(
 
   // Root semicircle medallion
   wedges.push(
-    `<path d="${describeSemicirclePath(cx, cy, innerRadius)}" fill="${theme.cardFill}" stroke="${theme.headerAccent}" stroke-width="1.8"/>`
+    `<path class="fan-wedge" data-person-id="${escapeXml(tree.individual.id)}" d="${describeSemicirclePath(cx, cy, innerRadius)}" fill="${theme.cardFill}" stroke="${theme.headerAccent}" stroke-width="1.8"/>`
   );
 
   const rootPortrait = opts.includePhotos
     ? getPrimaryPortrait(tree.individual, model)
     : undefined;
+  const rootLabelParts: string[] = [];
   if (rootPortrait) {
     const imgSize = 54;
     const pCx = cx;
@@ -205,7 +209,7 @@ export function renderFanChart(
     defs.push(
       `<clipPath id="fan-root-clip"><circle cx="${pCx.toFixed(1)}" cy="${pCy.toFixed(1)}" r="${rad.toFixed(1)}"/></clipPath>`
     );
-    labels.push(
+    rootLabelParts.push(
       `<circle cx="${pCx.toFixed(1)}" cy="${pCy.toFixed(1)}" r="${(rad + 1.5).toFixed(1)}" fill="${theme.badgeFill}" stroke="${theme.cardStroke}" stroke-width="1.2"/>`,
       `<image href="${escapeXml(rootPortrait.src)}" x="${(pCx - rad).toFixed(1)}" y="${(pCy - rad).toFixed(1)}" width="${imgSize}" height="${imgSize}" preserveAspectRatio="xMidYMid slice" clip-path="url(#fan-root-clip)"/>`
     );
@@ -228,11 +232,14 @@ export function renderFanChart(
       )
       .join('') +
     `</text>`;
-  labels.push(
+  rootLabelParts.push(
     rootNameMarkup,
     rootYears
       ? `<text x="${cx.toFixed(1)}" y="${rootYearY.toFixed(1)}" text-anchor="middle" class="fan-years" font-size="10.5">${escapeXml(rootYears)}</text>`
       : ''
+  );
+  labels.push(
+    `<g class="fan-label" data-person-id="${escapeXml(tree.individual.id)}">${rootLabelParts.join('')}</g>`
   );
 
   // Subtle baseline rule under the fan

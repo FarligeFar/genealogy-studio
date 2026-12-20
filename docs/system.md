@@ -11,7 +11,7 @@ Genealogy Studio transforms a raw GEDCOM 5.5 / 5.5.1 (`.ged`) export—supportin
 | **Stage 1** | Core Parser, Normalized Model, Privacy Filter & Data Quality Report | Complete | [Stage 1 Release Notes](stages/stage-1.md) |
 | **Stage 2** | Printable Family Book (Self-contained HTML + Print CSS → Browser PDF; remote media URLs in scope) | Complete | [Stage 2 Release Notes](stages/stage-2.md) |
 | **Stage 3** | Visual Charts & Posters (SVG / PDF) | Complete | [Stage 3 Release Notes](stages/stage-3.md) |
-| **Stage 4** | Interactive Static Family Website (with local media cache in `output/media/`) | Planned | — |
+| **Stage 4** | Interactive Static Family Website (with local media cache in `output/media/`) | Complete | [Stage 4 Release Notes](stages/stage-4.md) |
 | **Stage 5** | Slide Decks & Branch Stories | Planned | — |
 | **Stage 6** | Data Quality Toolbox (Sniffer tools for dirty notes, name/tag anomalies, duplicate facts, fuzzy place typos & free-text privacy review) | Planned | — |
 
@@ -25,13 +25,15 @@ genealogy-studio/
 │   └── stages/
 │       ├── stage-1.md     # Stage 1 release notes & implementation details
 │       ├── stage-2.md     # Stage 2 release notes & implementation details
-│       └── stage-3.md     # Stage 3 release notes & implementation details
+│       ├── stage-3.md     # Stage 3 release notes & implementation details
+│       └── stage-4.md     # Stage 4 release notes & implementation details
 ├── output/                # Generated artifacts grouped by stage (git-ignored)
-│   ├── models/            # Stage 1: <privacy>/model.json, report.md
+│   ├── models/            # Stage 1: <privacy>/model.json, report.md (Stage 4: model.cached.json)
 │   ├── books/             # Stage 2: printable HTML books
 │   ├── charts/            # Stage 3: SVG / HTML print posters
-│   ├── site/              # Stage 4: interactive static website (planned)
-│   ├── media/             # Stage 4: local cached photos (planned)
+│   ├── site/              # Stage 4: interactive static website
+│   ├── media/             # Stage 4: local cached photos & manifest.json
+│   ├── publish/           # Stage 4: standalone web-host deploy packages
 │   ├── slides/            # Stage 5: slide decks & stories (planned)
 │   └── quality/           # Stage 6: data quality toolbox reports (planned)
 ├── src/
@@ -62,7 +64,15 @@ genealogy-studio/
 │   │   ├── descendants.ts # Top-to-bottom union/descendant SVG renderer
 │   │   ├── bowtie.ts      # Couple-centered bowtie SVG renderer (left/right ancestors + children)
 │   │   └── print-wrapper.ts # Companion HTML + @page print wrapper for PDF export
-│   └── charts-cli.ts      # Stage 3 CLI entry point
+│   ├── charts-cli.ts      # Stage 3 CLI entry point
+│   ├── media/
+│   │   └── cache.ts       # Stage 4 atomic resumable media cache & owner index
+│   ├── site/
+│   │   ├── data.ts        # Lean client payload & inverted media metadata index
+│   │   ├── assets.ts      # Zero-dependency CSS & hash-routed vanilla JS
+│   │   └── renderer.ts    # Static site emitter & Stage 3 interactive chart bundler
+│   ├── site-cli.ts        # Stage 4 CLI entry point
+│   └── publish-cli.ts     # Standalone WWW publish packager (npm run publish:site)
 └── test/
     ├── fixtures/
     │   └── synthetic.ts   # Shared synthetic GEDCOM fixtures (no private data)
@@ -77,7 +87,9 @@ genealogy-studio/
     ├── text.test.ts       # Shared text sanitization, URL decoding & escaping tests
     ├── model-utils.test.ts # Shared model/display utility tests (portrait, divorce, names)
     ├── book.test.ts       # Stage 2 book planner, biography & HTML tests
-    └── charts.test.ts     # Stage 3 SVG chart, bowtie, photo & print-wrapper tests
+    ├── charts.test.ts     # Stage 3 SVG chart, bowtie, photo & print-wrapper tests
+    ├── media-cache.test.ts # Stage 4 local media cache & manifest tests (mock HTTP)
+    └── site.test.ts       # Stage 4 static site, XSS, i18n, media metadata & chart tests
 ```
 
 ## Core Data Flow (Stage 1 → Stages 2–5)

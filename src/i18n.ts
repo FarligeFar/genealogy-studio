@@ -114,6 +114,105 @@ export interface LocaleStrings {
     legendDivorced: string;
     chartTypes: Record<'pedigree' | 'fan' | 'descendants' | 'bowtie', string>;
   };
+  site: {
+    siteTitle: string;
+    navOverview: string;
+    navPeople: string;
+    navFamilies: string;
+    navSources: string;
+    navMedia: string;
+    navCharts: string;
+    searchPlaceholder: string;
+    searchNoResults: string;
+    openRootPerson: string;
+    statsIndividuals: string;
+    statsFamilies: string;
+    statsSources: string;
+    statsMedia: string;
+    statsCached: string;
+    statsSpan: string;
+    surnamesTitle: string;
+    allSurnames: string;
+    filterAll: string;
+    filterLiving: string;
+    filterDeceased: string;
+    filterHasPhoto: string;
+    filterNameOnly: string;
+    filterSexAll: string;
+    filterMale: string;
+    filterFemale: string;
+    filterUnknownSex: string;
+    sortLabel: string;
+    sortNameAsc: string;
+    sortBirthAsc: string;
+    sortBirthDesc: string;
+    showingCount: (shown: number, total: number) => string;
+    backToPeople: string;
+    personNotFound: string;
+    familyNotFound: string;
+    alternateNames: string;
+    timelineTitle: string;
+    notesTitle: string;
+    linksTitle: string;
+    parentsTitle: string;
+    partnersTitle: string;
+    childrenTitle: string;
+    siblingsTitle: string;
+    photosTitle: string;
+    miniTreeTitle: string;
+    divorcedBadge: string;
+    primaryBadge: string;
+    cutoutBadge: string;
+    childOne: string;
+    childMany: string;
+    relStatusMarried: string;
+    relStatusDivorced: string;
+    relStatusSeparated: string;
+    relStatusEngaged: string;
+    relStatusPartners: string;
+    relStatusContract: string;
+    sourcesTitle: string;
+    referencedBy: string;
+    noSources: string;
+    mediaTitle: string;
+    allAlbums: string;
+    allPeople: string;
+    mediaStatusAll: string;
+    mediaStatusCached: string;
+    mediaStatusRemote: string;
+    mediaStatusMissing: string;
+    filterShowCutouts: string;
+    mediaAlbumLabel: string;
+    mediaDateLabel: string;
+    mediaPlaceLabel: string;
+    mediaNotesLabel: string;
+    mediaTaggedLabel: string;
+    mediaFileLabel: string;
+    mediaSizeLabel: string;
+    mediaSourceUrlLabel: string;
+    mediaUnavailable: string;
+    noMedia: string;
+    closeButton: string;
+    chartsTitle: string;
+    chartsEmpty: string;
+    chartsHint: string;
+    chartsRootLabel: string;
+    chartsZoomIn: string;
+    chartsZoomOut: string;
+    chartsZoomReset: string;
+    chartsOpenSvg: string;
+    chartsDownloadSvg: string;
+    chartsPrint: string;
+    chartsShowInChart: string;
+    chartsGenerationsLabel: string;
+    chartsSearchPlaceholder: string;
+    chartsCoupleLabel: string;
+    chartsNoFamily: string;
+    sourceLabel: string;
+    privacyLabel: string;
+    generatedLabel: string;
+    footerNote: string;
+  };
 }
 
 const EN_LOCALE: LocaleStrings = {
@@ -288,6 +387,105 @@ const EN_LOCALE: LocaleStrings = {
       bowtie: 'Bowtie',
     },
   },
+  site: {
+    siteTitle: 'Family History',
+    navOverview: 'Overview',
+    navPeople: 'People',
+    navFamilies: 'Families',
+    navSources: 'Sources',
+    navMedia: 'Media',
+    navCharts: 'Charts',
+    searchPlaceholder: 'Search names, places, occupations, notes…',
+    searchNoResults: 'No matching records found.',
+    openRootPerson: 'Open focal person',
+    statsIndividuals: 'Individuals',
+    statsFamilies: 'Families',
+    statsSources: 'Sources',
+    statsMedia: 'Media Items',
+    statsCached: 'Cached Locally',
+    statsSpan: 'Year Span',
+    surnamesTitle: 'Surnames',
+    allSurnames: 'All surnames',
+    filterAll: 'All',
+    filterLiving: 'Living',
+    filterDeceased: 'Deceased',
+    filterHasPhoto: 'Has photo',
+    filterNameOnly: 'Name only',
+    filterSexAll: 'Any sex',
+    filterMale: 'Male',
+    filterFemale: 'Female',
+    filterUnknownSex: 'Unknown',
+    sortLabel: 'Sort',
+    sortNameAsc: 'Name (A–Z)',
+    sortBirthAsc: 'Birth year (oldest)',
+    sortBirthDesc: 'Birth year (newest)',
+    showingCount: (shown, total) => `Showing ${shown} of ${total}`,
+    backToPeople: 'Back to people',
+    personNotFound: 'Individual not found.',
+    familyNotFound: 'Family not found.',
+    alternateNames: 'Alternate names',
+    timelineTitle: 'Life Events & Facts',
+    notesTitle: 'Notes',
+    linksTitle: 'Web Links',
+    parentsTitle: 'Parents',
+    partnersTitle: 'Partners & Marriages',
+    childrenTitle: 'Children',
+    siblingsTitle: 'Siblings',
+    photosTitle: 'Photos & Media',
+    miniTreeTitle: 'Immediate Tree',
+    divorcedBadge: 'Divorced / Separated',
+    primaryBadge: 'Primary',
+    cutoutBadge: 'Cutout',
+    childOne: 'child',
+    childMany: 'children',
+    relStatusMarried: 'Married',
+    relStatusDivorced: 'Divorced',
+    relStatusSeparated: 'Separated',
+    relStatusEngaged: 'Engaged',
+    relStatusPartners: 'Partners',
+    relStatusContract: 'Marriage contract',
+    sourcesTitle: 'Sources & Bibliography',
+    referencedBy: 'Referenced by',
+    noSources: 'No sources recorded.',
+    mediaTitle: 'Media Gallery',
+    allAlbums: 'All albums',
+    allPeople: 'All tagged people',
+    mediaStatusAll: 'All statuses',
+    mediaStatusCached: 'Cached locally',
+    mediaStatusRemote: 'Remote URL',
+    mediaStatusMissing: 'Unavailable',
+    filterShowCutouts: 'Show profile cutouts',
+    mediaAlbumLabel: 'Album',
+    mediaDateLabel: 'Date',
+    mediaPlaceLabel: 'Place',
+    mediaNotesLabel: 'Notes',
+    mediaTaggedLabel: 'Tagged',
+    mediaFileLabel: 'Format',
+    mediaSizeLabel: 'Size',
+    mediaSourceUrlLabel: 'Original URL',
+    mediaUnavailable: 'Image unavailable',
+    noMedia: 'No media items found.',
+    closeButton: 'Close',
+    chartsTitle: 'Interactive Family Charts',
+    chartsEmpty: 'No charts were generated for this build.',
+    chartsHint: 'Click a person to open their profile. Double-click to re-center the chart on them. Scroll to zoom; drag to pan.',
+    chartsRootLabel: 'Focal person',
+    chartsZoomIn: 'Zoom in',
+    chartsZoomOut: 'Zoom out',
+    chartsZoomReset: 'Reset view',
+    chartsOpenSvg: 'Print Poster SVG',
+    chartsDownloadSvg: 'Download SVG',
+    chartsPrint: 'Print / PDF',
+    chartsShowInChart: 'Show in chart',
+    chartsGenerationsLabel: 'Generations',
+    chartsSearchPlaceholder: 'Change focal person…',
+    chartsCoupleLabel: 'Couple',
+    chartsNoFamily: 'No partner/family recorded for this person.',
+    sourceLabel: 'Source',
+    privacyLabel: 'Privacy',
+    generatedLabel: 'Generated',
+    footerNote: 'Generated by Genealogy Studio',
+  },
 };
 
 const DA_LOCALE: LocaleStrings = {
@@ -447,6 +645,105 @@ const DA_LOCALE: LocaleStrings = {
       descendants: 'Efterkommere',
       bowtie: 'Sløjfe',
     },
+  },
+  site: {
+    siteTitle: 'Slægtshistorie',
+    navOverview: 'Oversigt',
+    navPeople: 'Personer',
+    navFamilies: 'Familier',
+    navSources: 'Kilder',
+    navMedia: 'Medier',
+    navCharts: 'Tavler',
+    searchPlaceholder: 'Søg navne, steder, erhverv, noter…',
+    searchNoResults: 'Ingen matchende poster fundet.',
+    openRootPerson: 'Åbn fokusperson',
+    statsIndividuals: 'Personer',
+    statsFamilies: 'Familier',
+    statsSources: 'Kilder',
+    statsMedia: 'Medier',
+    statsCached: 'Cachet lokalt',
+    statsSpan: 'Årrække',
+    surnamesTitle: 'Efternavne',
+    allSurnames: 'Alle efternavne',
+    filterAll: 'Alle',
+    filterLiving: 'Nulevende',
+    filterDeceased: 'Afdøde',
+    filterHasPhoto: 'Har foto',
+    filterNameOnly: 'Kun navn',
+    filterSexAll: 'Alle køn',
+    filterMale: 'Mand',
+    filterFemale: 'Kvinde',
+    filterUnknownSex: 'Ukendt',
+    sortLabel: 'Sortér',
+    sortNameAsc: 'Navn (A–Å)',
+    sortBirthAsc: 'Fødselsår (ældste)',
+    sortBirthDesc: 'Fødselsår (nyeste)',
+    showingCount: (shown, total) => `Viser ${shown} af ${total}`,
+    backToPeople: 'Tilbage til personer',
+    personNotFound: 'Person blev ikke fundet.',
+    familyNotFound: 'Familie blev ikke fundet.',
+    alternateNames: 'Alternative navne',
+    timelineTitle: 'Livsbegivenheder og fakta',
+    notesTitle: 'Noter',
+    linksTitle: 'Weblinks',
+    parentsTitle: 'Forældre',
+    partnersTitle: 'Partnere og ægteskaber',
+    childrenTitle: 'Børn',
+    siblingsTitle: 'Søskende',
+    photosTitle: 'Fotos og medier',
+    miniTreeTitle: 'Nærmeste træ',
+    divorcedBadge: 'Skilt / Separeret',
+    primaryBadge: 'Primær',
+    cutoutBadge: 'Udklip',
+    childOne: 'barn',
+    childMany: 'børn',
+    relStatusMarried: 'Gift',
+    relStatusDivorced: 'Skilt',
+    relStatusSeparated: 'Separeret',
+    relStatusEngaged: 'Forlovet',
+    relStatusPartners: 'Partnere',
+    relStatusContract: 'Ægtepagt',
+    sourcesTitle: 'Kilder og bibliografi',
+    referencedBy: 'Citeret af',
+    noSources: 'Ingen kilder registreret.',
+    mediaTitle: 'Mediegalleri',
+    allAlbums: 'Alle albummer',
+    allPeople: 'Alle taggede personer',
+    mediaStatusAll: 'Alle statusser',
+    mediaStatusCached: 'Cachet lokalt',
+    mediaStatusRemote: 'Ekstern URL',
+    mediaStatusMissing: 'Utilgængelig',
+    filterShowCutouts: 'Vis profiludklip',
+    mediaAlbumLabel: 'Album',
+    mediaDateLabel: 'Dato',
+    mediaPlaceLabel: 'Sted',
+    mediaNotesLabel: 'Noter',
+    mediaTaggedLabel: 'Tagget',
+    mediaFileLabel: 'Format',
+    mediaSizeLabel: 'Størrelse',
+    mediaSourceUrlLabel: 'Original URL',
+    mediaUnavailable: 'Billede utilgængeligt',
+    noMedia: 'Ingen medieposter fundet.',
+    closeButton: 'Luk',
+    chartsTitle: 'Interaktive slægtstavler',
+    chartsEmpty: 'Der blev ikke genereret tavler til denne udgave.',
+    chartsHint: 'Klik på en person for at åbne profilen. Dobbeltklik for at centrere tavlen på personen. Scroll for at zoome; træk for at panorere.',
+    chartsRootLabel: 'Fokusperson',
+    chartsZoomIn: 'Zoom ind',
+    chartsZoomOut: 'Zoom ud',
+    chartsZoomReset: 'Nulstil visning',
+    chartsOpenSvg: 'Print-plakat SVG',
+    chartsDownloadSvg: 'Hent SVG',
+    chartsPrint: 'Udskriv / PDF',
+    chartsShowInChart: 'Vis i tavle',
+    chartsGenerationsLabel: 'Generationer',
+    chartsSearchPlaceholder: 'Skift fokusperson…',
+    chartsCoupleLabel: 'Par',
+    chartsNoFamily: 'Ingen partner/familie registreret for denne person.',
+    sourceLabel: 'Kilde',
+    privacyLabel: 'Privatliv',
+    generatedLabel: 'Genereret',
+    footerNote: 'Genereret af Genealogy Studio',
   },
 };
 
