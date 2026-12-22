@@ -50,6 +50,7 @@ export interface QualityToolboxOptions {
   maxItems?: number;
   referenceYear?: number;
   lang?: LocaleCode;
+  cliArgs?: string[];
 }
 
 export interface QualityCompletenessSummary {
@@ -60,6 +61,7 @@ export interface QualityCompletenessSummary {
   deceasedWithoutSources: number;
   eventsWithoutSource: number;
   familiesWithoutSource: number;
+  citationsWithoutLocator: number;
 }
 
 export interface QualityToolboxReport {
@@ -73,6 +75,8 @@ export interface QualityToolboxReport {
     fuzzyDistance: 1 | 2;
     minSeverity: FindingSeverity;
     maxItems: number;
+    inputSha256?: string;
+    cliArgs?: string[];
   };
   baseline: QualityReportData;
   validation: ValidationResult;
@@ -414,6 +418,7 @@ export function sniffDirtyNotes(
     const owners = sourceOwners.get(sour.id) ?? [];
     const ownerPrefix = owners.length > 0 ? `${owners.slice(0, 2).join(', ')} · ` : '';
     const label = `${ownerPrefix}${sour.title ? snippet(sour.title, 40) : 'Source'} (${sour.id})`;
+    scanTextForDirt(dummy, push, sour.title, 'SOUR', sour.id, `${label}`);
     scanTextForDirt(dummy, push, sour.text, 'SOUR', sour.id, label);
     for (const n of sour.inlineNotes) {
       scanTextForDirt(dummy, push, n, 'SOUR', sour.id, `${label} NOTE`);
@@ -607,6 +612,32 @@ export function sniffNameAndTagAnomalies(
             suggestion: 'Clean up stray commas, slashes, or trailing punctuation.',
           });
         }
+      }
+    }
+
+    // Alternate names (ind.names[1+]) formatting/anomaly checks
+    for (const alt of ind.names.slice(1)) {
+      const altFull = alt.full?.trim() ?? '';
+      if (!altFull || (ind.isLiving && altFull === 'Living')) continue;
+      const hasAnomaly =
+        /^\d[\d\s.,/-]*$/.test(altFull) ||
+        hasUnbalancedDelimiter(altFull, '(', ')') ||
+        hasUnbalancedDelimiter(altFull, '[', ']') ||
+        (altFull.match(/"/g)?.length ?? 0) % 2 === 1 ||
+        /\s{2,}/.test(alt.full ?? '') ||
+        /[,;]{2,}|\.{3,}|^[,;/:]|[,;/:]$/.test(altFull);
+      if (hasAnomaly) {
+        push({
+          category: 'name-tag-anomalies',
+          code: 'alt_name_anomaly',
+          severity: 'low',
+          recordType: 'INDI',
+          recordId: ind.id,
+          label: `${primary?.full?.trim() || ind.id} (${ind.id})`,
+          detail: `Alternate name "${altFull}" has formatting or punctuation anomalies.`,
+          evidence: altFull,
+          suggestion: 'Review the alternate name entry for stray formatting or misplaced text.',
+        });
       }
     }
 
@@ -837,6 +868,13 @@ export function sniffFuzzyPlaces(
   for (const fam of Object.values(model.families)) {
     const name = formatFamilyLabel(model, fam.id, locale);
     for (const ev of fam.events) recordPlace(ev.place, formatOwnerTag(name, ev.tag, locale, ev.type));
+  }
+  const { mediaOwners } = buildSourceAndMediaOwnerIndices(model, locale);
+  for (const media of Object.values(model.media)) {
+    if (!media.place) continue;
+    const owners = mediaOwners.get(media.id) ?? [];
+    const ownerLabel = owners.length > 0 ? `${owners[0]} [${media.id}]` : `${media.title ?? 'Media'} (${media.id})`;
+    recordPlace(media.place, ownerLabel);
   }
 
   // Bucket by country/suffix + first character for O(n) average performance
@@ -1095,6 +1133,36 @@ export function sniffCompletenessAndEvidence(
   let deceasedWithoutSources = 0;
   let eventsWithoutSource = 0;
   let familiesWithoutSource = 0;
+  let citationsWithoutLocator = 0;
+  let emittedLocatorFindings = 0;
+  const MAX_LOCATOR_SAMPLES = 25;
+
+  const inspectCitations = (
+    citations: Array<{ sourceId?: string; page?: string }>,
+    ownerType: FindingRecordType,
+    ownerId: string,
+    ownerLabel: string
+  ) => {
+    for (const c of citations) {
+      if (!c.sourceId) continue;
+      if (!c.page?.trim()) {
+        citationsWithoutLocator += 1;
+        if (emittedLocatorFindings < MAX_LOCATOR_SAMPLES) {
+          emittedLocatorFindings += 1;
+          push({
+            category: 'completeness',
+            code: 'citation_missing_locator',
+            severity: 'low',
+            recordType: ownerType,
+            recordId: ownerId,
+            label: ownerLabel,
+            detail: `Source citation (${c.sourceId}) lacks a page/folio locator.`,
+            suggestion: 'Add a page, folio, film, or image locator so the citation can be independently verified.',
+          });
+        }
+      }
+    }
+  };
 
   // Disconnected components (small islands with >= 2 people; singletons are covered by Stage 1 unlinkedIndividuals)
   const components = findDisconnectedComponents(model);
@@ -1146,10 +1214,14 @@ export function sniffCompletenessAndEvidence(
       }
       if ((ev.sources ?? []).length === 0) {
         eventsWithoutSource += 1;
+      } else {
+        inspectCitations(ev.sources, 'INDI', ind.id, formatOwnerTag(label, ev.tag, locale, ev.type));
       }
     }
 
     if (ind.isLiving) continue;
+
+    inspectCitations(ind.sources ?? [], 'INDI', ind.id, label);
 
     const hasVitalDate = Boolean(
       ind.birth?.date?.raw || ind.death?.date?.raw || ind.burial?.date?.raw
@@ -1219,6 +1291,7 @@ export function sniffCompletenessAndEvidence(
     deceasedWithoutSources,
     eventsWithoutSource,
     familiesWithoutSource,
+    citationsWithoutLocator,
   };
 }
 
@@ -1231,7 +1304,21 @@ const PREFIX_IN_GIVEN_RE = /^(?:Mrs\.?|Mr\.?|Ms\.?|Dr\.?|Prof\.?|Rev\.?|Sir|Lady
 const TWIN_MARKER_RE = /\b(?:twin|triplet|twins|triplets|tvilling|trilling)\b/i;
 const PLACE_LOOKS_LIKE_DATE_RE =
   /^\s*(?:(?:abt|about|est|cal|bef|aft|ca|cirka|før|efter)\.?\s+)?(?:\d{1,2}[./\-\s]+)?(?:(?:jan|feb|mar|apr|may|maj|jun|jul|aug|sep|oct|okt|nov|dec)[a-z.]*[\s./\-]+)?(?:1[4-9]\d{2}|20\d{2})\s*$/i;
-const POSTHUMOUS_SAFE_TAGS = new Set(['BURI', 'CREM', 'PROB', 'WILL', 'FUNERAL', 'EVEN']);
+const POSTHUMOUS_SAFE_TAGS = new Set(['BURI', 'CREM', 'PROB', 'WILL', 'FUNERAL']);
+const NON_POSTHUMOUS_EVEN_RE =
+  /^(?:marriage|marr|ægteskab|gift|vielse|trolovelse|trolovet|dåb|døbt|hjemmedøbt|hjemmedåb|barnedåb|fremstillet|konfirmation|komfirmation|komfimeret|folketælling|folketelling|ft[\s-]?\d{4}|bopæl|bosted|adresse|bosat|bor|erhverv|beskæftigelse)/i;
+const ALT_BIRTH_EVEN_RE = /^alternate birth$/i;
+const ALT_DEATH_EVEN_RE = /^alternate death$/i;
+
+function isPosthumousSafeEvent(ev: EventRecord): boolean {
+  const tag = ev.tag.toUpperCase();
+  if (POSTHUMOUS_SAFE_TAGS.has(tag)) return true;
+  if (tag === 'EVEN') {
+    const t = ev.type?.trim() ?? '';
+    return !NON_POSTHUMOUS_EVEN_RE.test(t);
+  }
+  return false;
+}
 
 function exactDateToEpochDays(date?: { year?: number; month?: number; day?: number }): number | undefined {
   if (!date?.year || !date.month || !date.day) return undefined;
@@ -1310,10 +1397,10 @@ export function sniffTreeConsistency(
       }
     }
 
-    // Fact occurs after death (excluding burial/cremation/probate/will/death)
+    // Fact occurs after death (excluding burial/cremation/probate/will/funeral & posthumous EVEN)
     if (ind.death?.date) {
       for (const ev of allIndEvents) {
-        if (ev.tag === 'DEAT' || POSTHUMOUS_SAFE_TAGS.has(ev.tag.toUpperCase()) || !ev.date) continue;
+        if (ev.tag === 'DEAT' || isPosthumousSafeEvent(ev) || !ev.date) continue;
         if (isDateStrictlyBefore(ind.death.date, ev.date)) {
           const evName = formatEventLabel(ev.tag, locale, ev.type);
           push({
@@ -1330,33 +1417,60 @@ export function sniffTreeConsistency(
       }
     }
 
-    // Multiple birth / death facts
-    const birthCount = (ind.birth ? 1 : 0) + ind.events.filter((e) => e.tag.toUpperCase() === 'BIRT').length;
-    if (birthCount > 1) {
-      push({
-        category: 'consistency',
-        code: 'multiple_birth_facts',
-        severity: 'medium',
-        recordType: 'INDI',
-        recordId: ind.id,
-        label,
-        detail: `Individual has ${birthCount} BIRT facts recorded.`,
-        suggestion: 'Merge duplicate birth facts and keep the best-sourced one.',
-      });
-    }
-    const deathCount = (ind.death ? 1 : 0) + ind.events.filter((e) => e.tag.toUpperCase() === 'DEAT').length;
-    if (deathCount > 1) {
-      push({
-        category: 'consistency',
-        code: 'multiple_death_facts',
-        severity: 'medium',
-        recordType: 'INDI',
-        recordId: ind.id,
-        label,
-        detail: `Individual has ${deathCount} DEAT facts recorded.`,
-        suggestion: 'Merge duplicate death facts and keep the best-sourced one.',
-      });
-    }
+    // Multiple / conflicting birth and death assertions (including Alternate Birth/Death EVEN)
+    const checkVitalAssertions = (
+      kind: 'BIRT' | 'DEAT',
+      primaryEv: EventRecord | undefined,
+      altRe: RegExp,
+      dupCode: 'multiple_birth_facts' | 'multiple_death_facts'
+    ) => {
+      const matching: EventRecord[] = [
+        ...(primaryEv ? [primaryEv] : []),
+        ...ind.events.filter(
+          (e) =>
+            e.tag.toUpperCase() === kind ||
+            (e.tag.toUpperCase() === 'EVEN' && altRe.test(e.type?.trim() ?? ''))
+        ),
+      ];
+      if (matching.length <= 1) return;
+
+      const signatures = new Set(
+        matching.map((e) => `${(e.date?.raw ?? '').trim().toLowerCase()}|${normalizePlaceKey(e.place ?? '')}`)
+      );
+      if (signatures.size > 1) {
+        const summary = matching
+          .map((e) => [e.date?.raw, e.place].filter(Boolean).join(', ') || formatEventLabel(e.tag, locale, e.type))
+          .join(' vs. ');
+        push({
+          category: 'consistency',
+          code: 'conflicting_vital_dates',
+          severity: 'medium',
+          recordType: 'INDI',
+          recordId: ind.id,
+          label,
+          detail: `Individual has ${matching.length} conflicting ${formatEventLabel(kind, locale).toLowerCase()} assertions (${summary}).`,
+          suggestion:
+            'Preserve both conflicting assertions with their source citations and document a proof conclusion rather than deleting dissent.',
+        });
+      } else {
+        push({
+          category: 'consistency',
+          code: dupCode,
+          severity: 'medium',
+          recordType: 'INDI',
+          recordId: ind.id,
+          label,
+          detail: `Individual has ${matching.length} ${kind} facts recorded.`,
+          suggestion:
+            kind === 'BIRT'
+              ? 'Merge duplicate birth facts and keep the best-sourced one.'
+              : 'Merge duplicate death facts and keep the best-sourced one.',
+        });
+      }
+    };
+
+    checkVitalAssertions('BIRT', ind.birth, ALT_BIRTH_EVEN_RE, 'multiple_birth_facts');
+    checkVitalAssertions('DEAT', ind.death, ALT_DEATH_EVEN_RE, 'multiple_death_facts');
 
     // Suffix embedded in given name
     if (!isRedactedLiving && primary?.given && SUFFIX_IN_GIVEN_RE.test(primary.given.trim())) {
@@ -1583,7 +1697,7 @@ export function sniffTreeConsistency(
         });
       }
 
-      if (ev.date && evTag !== 'MARR' && !POSTHUMOUS_SAFE_TAGS.has(evTag)) {
+      if (ev.date && evTag !== 'MARR' && !isPosthumousSafeEvent(ev)) {
         for (const spouse of [husband, wife]) {
           if (!spouse?.death?.date) continue;
           if (isDateStrictlyBefore(spouse.death.date, ev.date)) {
@@ -2071,6 +2185,8 @@ export function runQualityToolbox(
       fuzzyDistance,
       minSeverity,
       maxItems,
+      ...(model.meta.inputSha256 ? { inputSha256: model.meta.inputSha256 } : {}),
+      ...(options.cliArgs && options.cliArgs.length > 0 ? { cliArgs: options.cliArgs } : {}),
     },
     baseline,
     validation,

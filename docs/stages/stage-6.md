@@ -53,4 +53,4 @@ npm run stage6 -- --min-severity high --format json --max-items 200
 
 - **Suite:** `TS-STAGE6-QUALITY` ([test/quality-toolbox.test.ts](../../test/quality-toolbox.test.ts))
 - **Fixtures:** 100% synthetic in-memory `FamilyTreeModel` records (zero private data).
-- **Coverage:** All 7 sniffers (including standard tree consistency checks), bounded Levenshtein helper, read-only immutability, severity filtering, Markdown/JSON/HTML output, `en`/`da` localization, `classic`/`modern`/`mono` themes, and XSS escaping.
+- **Coverage:** All 7 sniffers (including standard tree consistency checks, conflicting vital assertions vs. duplicates, missing citation locators, alternate-name/media-place/source-title/non-posthumous `EVEN` checks, and SHA-256 + CLI reproducibility metadata), bounded Levenshtein helper, read-only immutability, severity filtering, Markdown/JSON/HTML output, full `en`/`da` localization, `classic`/`modern`/`mono` themes, and XSS escaping.

@@ -318,6 +318,7 @@ export interface LocaleStrings {
     kpiSources: string;
     kpiEventsWithoutSource: string;
     kpiFamiliesWithoutSource: string;
+    kpiCitationsWithoutLocator: string;
     kpiDisconnectedComponents: string;
     summaryTitle: string;
     baselineTitle: string;
@@ -740,6 +741,7 @@ const EN_LOCALE: LocaleStrings = {
     kpiSources: 'Sources',
     kpiEventsWithoutSource: 'Events Without Source',
     kpiFamiliesWithoutSource: 'Families Without Source',
+    kpiCitationsWithoutLocator: 'Citations Without Page/Locator',
     kpiDisconnectedComponents: 'Disconnected Islands',
     summaryTitle: 'Summary',
     baselineTitle: 'Stage 1 Baseline Checks',
@@ -770,12 +772,15 @@ const EN_LOCALE: LocaleStrings = {
       integrity: 'Model Integrity',
     },
     codeLabels: {
+      alt_name_anomaly: 'Alternate name anomaly',
       ancestor_cycle: 'Ancestor cycle',
       baptism_far_from_birth: 'Baptism far from birth',
       burial_before_birth: 'Burial before birth',
       burial_before_death: 'Burial before death',
       child_after_parent_death: 'Child born after parent death',
       child_before_parent_birth: 'Child born before parent',
+      citation_missing_locator: 'Citation missing page/locator',
+      conflicting_vital_dates: 'Conflicting vital assertions',
       death_before_birth: 'Death before birth',
       deceased_no_sources: 'Deceased without source',
       deceased_no_vital_dates: 'Deceased without vital dates',
@@ -1223,6 +1228,7 @@ const DA_LOCALE: LocaleStrings = {
     kpiSources: 'Kilder',
     kpiEventsWithoutSource: 'Begivenheder uden kilde',
     kpiFamiliesWithoutSource: 'Familier uden kilde',
+    kpiCitationsWithoutLocator: 'Henvisninger uden side/lokation',
     kpiDisconnectedComponents: 'Afkoblede grupper',
     summaryTitle: 'Oversigt',
     baselineTitle: 'Trin 1 basiskontrol',
@@ -1253,12 +1259,15 @@ const DA_LOCALE: LocaleStrings = {
       integrity: 'Modelintegritet',
     },
     codeLabels: {
+      alt_name_anomaly: 'Afvigelse i alternativt navn',
       ancestor_cycle: 'Cirkulær slægtslinje',
       baptism_far_from_birth: 'Dåb langt efter fødsel',
       burial_before_birth: 'Begravelse før fødsel',
       burial_before_death: 'Begravelse før død',
       child_after_parent_death: 'Barn født efter forælders død',
       child_before_parent_birth: 'Barn født før forælder',
+      citation_missing_locator: 'Kildehenvisning uden side/lokation',
+      conflicting_vital_dates: 'Modstridende livsdatoer',
       death_before_birth: 'Død før fødsel',
       deceased_no_sources: 'Afdød uden kilde',
       deceased_no_vital_dates: 'Afdød uden livsdatoer',

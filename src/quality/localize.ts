@@ -60,6 +60,12 @@ const DA_SUGGESTIONS: Record<string, string> = {
     'Søg i kirkebøger eller civilregistre for at finde mindst én livsdato.',
   'Attach a primary source citation (birth/baptism, census, or death record).':
     'Vedhæft en primær kildehenvisning (fødsel/dåb, folketælling eller død).',
+  'Add a page, folio, film, or image locator so the citation can be independently verified.':
+    'Tilføj side, opslag, film eller billednummer, så kildehenvisningen kan verificeres uafhængigt.',
+  'Preserve both conflicting assertions with their source citations and document a proof conclusion rather than deleting dissent.':
+    'Bevar begge modstridende oplysninger med kildehenvisninger, og dokumenter en konklusion frem for at slette den ene.',
+  'Review the alternate name entry for stray formatting or misplaced text.':
+    'Gennemgå det alternative navn for fejlformatering eller fejlplaceret tekst.',
   'Mark individual as deceased or correct the birth date.':
     'Markér personen som afdød, eller ret fødselsdatoen.',
   'Correct either the event date or the birth date.':
@@ -203,6 +209,9 @@ function translateDetailDa(detail: string, locale: LocaleStrings): string {
     [/^(.+) \((.+)\) is after (.+) \((.+)\)\.$/, '$1 ($2) er efter $3 ($4).'],
     [/^Individual has (\d+) BIRT facts recorded\.$/, 'Personen har $1 fødselsfakta registreret.'],
     [/^Individual has (\d+) DEAT facts recorded\.$/, 'Personen har $1 dødsfakta registreret.'],
+    [/^Individual has (\d+) conflicting (.+) assertions \((.+)\)\.$/, 'Personen har $1 modstridende $2-oplysninger ($3).'],
+    [/^Source citation \((.+)\) lacks a page\/folio locator\.$/, 'Kildehenvisning ($1) mangler side-/opslagsangivelse.'],
+    [/^Alternate name "(.+)" has formatting or punctuation anomalies\.$/, 'Det alternative navn "$1" har formaterings- eller tegnsætningsafvigelser.'],
     [/^Given name "(.+)" ends with suffix "(.+)"\.$/, 'Fornavnet "$1" slutter med suffikset "$2".'],
     [/^Given name "(.+)" starts with honorific\/prefix "(.+)"\.$/, 'Fornavnet "$1" starter med præfikset/titlen "$2".'],
     [/^Individual is linked as a child in (\d+) families \((.+)\) with no ADOP event\.$/, 'Personen er koblet som barn i $1 familier ($2) uden adoptionshændelse.'],
