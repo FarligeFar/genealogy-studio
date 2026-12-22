@@ -6,7 +6,7 @@ Turn a GEDCOM (`.ged`) family history export into presentable materials through 
 2. **Stage 2 — Printable Family Book (HTML + Print CSS → PDF):** Generate a self-contained, print-ready HTML book (chapters by branch or generation, readable biographies, source citations, and an index) that exports to A4 PDF via browser Print-to-PDF.
 3. **Stage 3 — Visual Charts & Posters (SVG / PDF):** Export pedigree, fan, descendant, and bowtie charts as vector `.svg` posters with companion `@page` `.html` print wrappers (`en`/`da`, optional `--photos`).
 4. **Stage 4 — Interactive Family Website & Local Media Cache:** Self-contained static site (`output/site/`) with instant search, person/family/source profiles, media gallery + lightbox (notes & multi-person tags), interactive Stage 3 charts (click-to-profile), and a resumable local media cache (`output/media/`).
-5. **Stage 5 — Slides & Branch Stories:** Curated presentations for family gatherings.
+5. **Stage 5 — Slide Decks & Branch Stories:** Zero-dependency, self-contained HTML5 presentations (`output/slides/`) with `branch`, `couple`, and `highlights` modes, embedded Stage 3 SVG charts, keyboard/overview navigation, and landscape Print-to-PDF.
 6. **Stage 6 — Data Quality Toolbox:** Sniffer tools to hunt down dirty notes, name/tag anomalies, duplicate facts, fuzzy place typos, and free-text privacy risks for correction in the source tree.
 
 ## Documentation
@@ -16,6 +16,7 @@ Turn a GEDCOM (`.ged`) family history export into presentable materials through 
 - [Stage 2 Release Notes](docs/stages/stage-2.md) — Printable HTML + Print CSS family book generator
 - [Stage 3 Release Notes](docs/stages/stage-3.md) — Vector SVG charts & posters (pedigree, fan, descendants, bowtie)
 - [Stage 4 Release Notes](docs/stages/stage-4.md) — Interactive static website & atomic resumable local media cache
+- [Stage 5 Release Notes](docs/stages/stage-5.md) — Slide decks & branch stories (HTML5 + landscape Print-to-PDF)
 
 ## Setup
 
@@ -128,3 +129,20 @@ npm run publish:site -- --input output/models/bowtie-F500024/model.json --out ou
 ```
 
 Upload the **contents** of `output/publish/<name>/` directly to your web host root (add `--download-media` to fetch any missing remote media before packaging).
+
+## Stage 5 Usage
+
+Generate self-contained HTML5 slide decks and branch stories in `output/slides/` (keyboard/click/touch navigation, overview grid, fullscreen, and landscape **Print → Save as PDF**):
+
+```bash
+# Highlights overview deck (English, classic theme)
+npm run stage5 -- --mode highlights --lang en --theme classic
+
+# Branch story centered on an ancestor (Danish, modern theme, embedded fan chart)
+npm run stage5 -- --mode branch --root I1 --generations 4 --lang da --theme modern
+
+# Couple story from a family record (embedded bowtie chart)
+npm run stage5 -- --mode couple --family F1 --lang en --theme mono
+```
+
+Key options: `--input <path>`, `--out <path>`, `--mode branch|couple|highlights`, `--root <id>`, `--family <id>`, `--generations <n>`, `--max-photos <n>`, `--max-stories <n>`, `--lang en|da`, `--theme classic|modern|mono`, `--chart pedigree|fan|descendants|bowtie`, `--title <text>`, `--no-photos`.

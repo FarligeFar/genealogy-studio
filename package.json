@@ -11,6 +11,7 @@
     "stage2": "tsc && node dist/src/book-cli.js",
     "stage3": "tsc && node dist/src/charts-cli.js",
     "stage4": "tsc && node dist/src/site-cli.js",
+    "stage5": "tsc && node dist/src/slides-cli.js",
     "publish:site": "tsc && node dist/src/publish-cli.js"
   },
   "keywords": [

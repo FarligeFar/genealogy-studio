@@ -12,7 +12,7 @@ Genealogy Studio transforms a raw GEDCOM 5.5 / 5.5.1 (`.ged`) export—supportin
 | **Stage 2** | Printable Family Book (Self-contained HTML + Print CSS → Browser PDF; remote media URLs in scope) | Complete | [Stage 2 Release Notes](stages/stage-2.md) |
 | **Stage 3** | Visual Charts & Posters (SVG / PDF) | Complete | [Stage 3 Release Notes](stages/stage-3.md) |
 | **Stage 4** | Interactive Static Family Website (with local media cache in `output/media/`) | Complete | [Stage 4 Release Notes](stages/stage-4.md) |
-| **Stage 5** | Slide Decks & Branch Stories | Planned | — |
+| **Stage 5** | Slide Decks & Branch Stories | Complete | [Stage 5 Release Notes](stages/stage-5.md) |
 | **Stage 6** | Data Quality Toolbox (Sniffer tools for dirty notes, name/tag anomalies, duplicate facts, fuzzy place typos & free-text privacy review) | Planned | — |
 
 ## Architecture & Repository Layout
@@ -26,7 +26,8 @@ genealogy-studio/
 │       ├── stage-1.md     # Stage 1 release notes & implementation details
 │       ├── stage-2.md     # Stage 2 release notes & implementation details
 │       ├── stage-3.md     # Stage 3 release notes & implementation details
-│       └── stage-4.md     # Stage 4 release notes & implementation details
+│       ├── stage-4.md     # Stage 4 release notes & implementation details
+│       └── stage-5.md     # Stage 5 release notes & implementation details
 ├── output/                # Generated artifacts grouped by stage (git-ignored)
 │   ├── models/            # Stage 1: <privacy>/model.json, report.md (Stage 4: model.cached.json)
 │   ├── books/             # Stage 2: printable HTML books
@@ -34,7 +35,7 @@ genealogy-studio/
 │   ├── site/              # Stage 4: interactive static website
 │   ├── media/             # Stage 4: local cached photos & manifest.json
 │   ├── publish/           # Stage 4: standalone web-host deploy packages
-│   ├── slides/            # Stage 5: slide decks & stories (planned)
+│   ├── slides/            # Stage 5: slide decks & branch stories
 │   └── quality/           # Stage 6: data quality toolbox reports (planned)
 ├── src/
 │   ├── types.ts           # Normalized FamilyTreeModel & GEDCOM AST interfaces
@@ -74,7 +75,12 @@ genealogy-studio/
 │   │   ├── assets.ts      # Hash-routed vanilla JS app shell composing styles & charts
 │   │   └── renderer.ts    # Static site emitter & Stage 3 interactive chart bundler
 │   ├── site-cli.ts        # Stage 4 CLI entry point
-│   └── publish-cli.ts     # Standalone WWW publish packager (npm run publish:site)
+│   ├── publish-cli.ts     # Standalone WWW publish packager (npm run publish:site)
+│   ├── slides/
+│   │   ├── planner.ts     # Deck & story planner (branch, couple, highlights)
+│   │   ├── styles.ts      # Theme-aware 16:9 CSS & landscape @page print rules
+│   │   └── renderer.ts    # Self-contained HTML5 slide deck & vanilla JS viewer
+│   └── slides-cli.ts      # Stage 5 CLI entry point
 └── test/
     ├── fixtures/
     │   └── synthetic.ts   # Shared synthetic GEDCOM fixtures (no private data)
@@ -91,7 +97,8 @@ genealogy-studio/
     ├── book.test.ts       # Stage 2 book planner, biography & HTML tests
     ├── charts.test.ts     # Stage 3 SVG chart, bowtie, photo & print-wrapper tests
     ├── media-cache.test.ts # Stage 4 local media cache & manifest tests (mock HTTP)
-    └── site.test.ts       # Stage 4 static site, XSS, i18n, media metadata & chart tests
+    ├── site.test.ts       # Stage 4 static site, XSS, i18n, media metadata & chart tests
+    └── slides.test.ts     # Stage 5 slide deck modes, privacy, cutout & XSS tests
 ```
 
 ## Core Data Flow (Stage 1 → Stages 2–5)
