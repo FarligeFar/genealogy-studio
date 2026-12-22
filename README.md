@@ -7,7 +7,7 @@ Turn a GEDCOM (`.ged`) family history export into presentable materials through 
 3. **Stage 3 — Visual Charts & Posters (SVG / PDF):** Export pedigree, fan, descendant, and bowtie charts as vector `.svg` posters with companion `@page` `.html` print wrappers (`en`/`da`, optional `--photos`).
 4. **Stage 4 — Interactive Family Website & Local Media Cache:** Self-contained static site (`output/site/`) with instant search, person/family/source profiles, media gallery + lightbox (notes & multi-person tags), interactive Stage 3 charts (click-to-profile), and a resumable local media cache (`output/media/`).
 5. **Stage 5 — Slide Decks & Branch Stories:** Zero-dependency, self-contained HTML5 presentations (`output/slides/`) with `branch`, `couple`, and `highlights` modes, embedded Stage 3 SVG charts, keyboard/overview navigation, and landscape Print-to-PDF.
-6. **Stage 6 — Data Quality Toolbox:** Sniffer tools to hunt down dirty notes, name/tag anomalies, duplicate facts, fuzzy place typos, and free-text privacy risks for correction in the source tree.
+6. **Stage 6 — Data Quality Toolbox:** Read-only sniffer tools to detect dirty notes, name/tag anomalies, duplicate facts, fuzzy place typos, free-text privacy risks, and completeness/evidence gaps (`output/quality/quality-report.{md,json,html}`).
 
 ## Documentation
 
@@ -17,6 +17,7 @@ Turn a GEDCOM (`.ged`) family history export into presentable materials through 
 - [Stage 3 Release Notes](docs/stages/stage-3.md) — Vector SVG charts & posters (pedigree, fan, descendants, bowtie)
 - [Stage 4 Release Notes](docs/stages/stage-4.md) — Interactive static website & atomic resumable local media cache
 - [Stage 5 Release Notes](docs/stages/stage-5.md) — Slide decks & branch stories (HTML5 + landscape Print-to-PDF)
+- [Stage 6 Release Notes](docs/stages/stage-6.md) — Data quality toolbox (6 sniffers + Markdown/JSON/HTML reports)
 
 ## Setup
 
@@ -146,3 +147,20 @@ npm run stage5 -- --mode couple --family F1 --lang en --theme mono
 ```
 
 Key options: `--input <path>`, `--out <path>`, `--mode branch|couple|highlights`, `--root <id>`, `--family <id>`, `--generations <n>`, `--max-photos <n>`, `--max-stories <n>`, `--lang en|da`, `--theme classic|modern|mono`, `--chart pedigree|fan|descendants|bowtie`, `--title <text>`, `--no-photos`.
+
+## Stage 6 Usage
+
+Run the read-only data quality toolbox against a normalized model (`output/quality/quality-report.md`, `.json`, and interactive `.html`):
+
+```bash
+# Default (English, classic theme, all 3 output formats)
+npm run stage6
+
+# Danish interactive HTML dashboard with modern theme and edit distance 2
+npm run stage6 -- --lang da --theme modern --format html --fuzzy-distance 2
+
+# High-severity review only in JSON format
+npm run stage6 -- --min-severity high --format json --max-items 200
+```
+
+Key options: `--input <path>`, `--out-dir <dir>` (default `output/quality`), `--lang en|da`, `--theme classic|modern|mono`, `--max-items <n>`, `--format md|json|html|all`, `--min-severity low|medium|high`, `--fuzzy-distance 1|2`.

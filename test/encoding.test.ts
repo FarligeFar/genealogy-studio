@@ -18,6 +18,7 @@
  *    - TC-ENC-02: Decodes UTF-16LE and UTF-16BE with BOMs.
  *    - TC-ENC-03: Decodes Windows-1252 (`CHAR ANSI`) extended Latin characters.
  *    - TC-ENC-04: Decodes legacy GEDCOM ANSEL spacing and combining diacritics.
+ *    - TC-ENC-05: Rejoins multi-byte UTF-8 characters split across CONC breaks.
  *
  * 6. Pass/Fail Criteria:
  *    All assertions pass with zero uncaught exceptions.
@@ -80,5 +81,17 @@ describe('TS-STAGE1-ENCODING: GEDCOM Encoding Detector & Decoder', () => {
     const res = decodeGedcomBuffer(buf);
     assert.equal(res.detectedEncoding, 'ANSEL');
     assert.ok(res.text.includes('Søren å müller'));
+  });
+
+  it('TC-ENC-05: rejoins multi-byte UTF-8 characters split across CONC line breaks', () => {
+    // 2-byte UTF-8 'æ' (0xC3 0xA6) split across CRLF + "3 CONC "
+    const header = Buffer.from('0 HEAD\r\n1 CHAR UTF-8\r\n0 @N1@ NOTE\r\n2 TEXT H', 'ascii');
+    const splitAe = Buffer.from([0xc3, 0x0d, 0x0a, 0x33, 0x20, 0x43, 0x4f, 0x4e, 0x43, 0x20, 0xa6]);
+    const tail = Buffer.from('nder\r\n0 TRLR\r\n', 'ascii');
+    const res = decodeGedcomBuffer(Buffer.concat([header, splitAe, tail]));
+
+    assert.equal(res.detectedEncoding, 'UTF-8');
+    assert.ok(!res.text.includes('\uFFFD'), 'Should not contain replacement character');
+    assert.ok(res.text.includes('Hæ\r\n3 CONC nder'));
   });
 });

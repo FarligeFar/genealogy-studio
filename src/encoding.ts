@@ -117,6 +117,113 @@ function extractHeaderCharset(buf: Buffer): string | undefined {
 }
 
 /**
+ * Repair multi-byte UTF-8 characters split across a GEDCOM `CONC` line break
+ * (e.g., `H<0xC3>\r\n3 CONC <0xA6>nder` → `H<0xC3 0xA6>\r\n3 CONC nder`).
+ * Returns the original buffer unchanged when no split sequences are present.
+ */
+function expectedUtf8Length(leadByte: number): number {
+  if (leadByte >= 0xc2 && leadByte <= 0xdf) return 2;
+  if (leadByte >= 0xe0 && leadByte <= 0xef) return 3;
+  if (leadByte >= 0xf0 && leadByte <= 0xf4) return 4;
+  return 0;
+}
+
+function isContinuationByte(b: number): boolean {
+  return b >= 0x80 && b <= 0xbf;
+}
+
+export function rejoinSplitUtf8AcrossConc(buf: Buffer): Buffer {
+  // Fast check: scan for LF (0x0A) preceded by a byte >= 0x80 (ignoring CR)
+  const parts: Buffer[] = [];
+  let lastCopied = 0;
+  let modified = false;
+  let i = 0;
+
+  while (i < buf.length) {
+    if (buf[i] !== 0x0a) {
+      i += 1;
+      continue;
+    }
+
+    const eolEnd = i + 1;
+    const eolStart = i > 0 && buf[i - 1] === 0x0d ? i - 1 : i;
+    const prevByteIdx = eolStart - 1;
+    if (prevByteIdx < 0 || buf[prevByteIdx] < 0x80) {
+      i += 1;
+      continue;
+    }
+
+    // Walk back up to 3 bytes to see if the previous line ends in an incomplete UTF-8 sequence
+    let leadIdx = -1;
+    let missing = 0;
+    for (let back = 0; back < 3 && prevByteIdx - back >= 0; back += 1) {
+      const idx = prevByteIdx - back;
+      const b = buf[idx];
+      if (isContinuationByte(b)) continue;
+      const expected = expectedUtf8Length(b);
+      if (expected > 0) {
+        const have = back + 1;
+        if (have < expected) {
+          leadIdx = idx;
+          missing = expected - have;
+        }
+      }
+      break;
+    }
+
+    if (leadIdx < 0 || missing <= 0) {
+      i += 1;
+      continue;
+    }
+
+    // Check if the next line is `<digits> CONC <continuation bytes>`
+    let p = eolEnd;
+    let digits = 0;
+    while (p < buf.length && buf[p] >= 0x30 && buf[p] <= 0x39) {
+      p += 1;
+      digits += 1;
+    }
+    if (
+      digits > 0 &&
+      p + 6 <= buf.length &&
+      buf[p] === 0x20 &&
+      buf[p + 1] === 0x43 && // C
+      buf[p + 2] === 0x4f && // O
+      buf[p + 3] === 0x4e && // N
+      buf[p + 4] === 0x43 && // C
+      buf[p + 5] === 0x20
+    ) {
+      const payloadStart = p + 6;
+      let canTake = 0;
+      while (
+        canTake < missing &&
+        payloadStart + canTake < buf.length &&
+        isContinuationByte(buf[payloadStart + canTake])
+      ) {
+        canTake += 1;
+      }
+
+      if (canTake === missing) {
+        // Move continuation bytes from after `CONC ` to before the line break
+        parts.push(buf.subarray(lastCopied, eolStart));
+        parts.push(buf.subarray(payloadStart, payloadStart + canTake));
+        parts.push(buf.subarray(eolStart, payloadStart));
+        lastCopied = payloadStart + canTake;
+        modified = true;
+        i = lastCopied;
+        continue;
+      }
+    }
+
+    i += 1;
+  }
+
+  if (!modified) return buf;
+  parts.push(buf.subarray(lastCopied));
+  return Buffer.concat(parts);
+}
+
+/**
  * Detect and decode a raw `.ged` file Buffer into a UTF-8 JavaScript string.
  * Supports UTF-8 (with/without BOM), UTF-16 LE/BE, Windows-1252/ANSI, ISO-8859-1,
  * Macintosh, ASCII, and legacy GEDCOM ANSEL.
@@ -125,7 +232,7 @@ export function decodeGedcomBuffer(buf: Buffer): DecodedGedcom {
   // 1. Check BOMs first
   if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
     return {
-      text: new TextDecoder('utf-8').decode(buf.subarray(3)),
+      text: new TextDecoder('utf-8').decode(rejoinSplitUtf8AcrossConc(buf.subarray(3))),
       detectedEncoding: 'UTF-8 (BOM)',
     };
   }
@@ -146,7 +253,7 @@ export function decodeGedcomBuffer(buf: Buffer): DecodedGedcom {
   const charHeader = extractHeaderCharset(buf);
   if (charHeader === 'UTF-8' || charHeader === 'UTF8') {
     return {
-      text: new TextDecoder('utf-8').decode(buf),
+      text: new TextDecoder('utf-8').decode(rejoinSplitUtf8AcrossConc(buf)),
       detectedEncoding: 'UTF-8',
     };
   }
