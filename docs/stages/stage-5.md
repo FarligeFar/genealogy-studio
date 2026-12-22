@@ -54,10 +54,10 @@ Key options: `--input <path>`, `--out <path>`, `--mode branch|couple|highlights`
 ## Verification
 
 - Added IEEE 829 synthetic-only test suite `TS-STAGE5-SLIDES` ([test/slides.test.ts](../../test/slides.test.ts)) with 8 test cases (`TC-SLIDE-01` through `TC-SLIDE-08`).
-- All **81/81 tests across 15 suites** pass via `npm.cmd run test`.
-- Coverage snapshot (`node --test --experimental-test-coverage dist/test/*.test.js`): **94.67% lines**, **88.34% functions**, **77.68% branches**.
+- At Stage 5 release: **81/81 tests across 15 suites** (`94.67%` lines, `88.34%` functions, `77.68%` branches).
+- Current repo total (after Stage 6): **92/92 tests across 16 suites** (`94.99%` lines, `88.99%` functions, `77.94%` branches).
 
 ## Known Limitations
 
 - **Browser Print-to-PDF:** Like Stages 2–3, PDF export uses the browser's Print dialog with `@page { size: landscape; margin: 0; }` rather than a headless PDF binary dependency.
-- **Free-text privacy:** Consistent with Stages 1–4, privacy filtering operates on structured records (`INDI`, `FAM`, `OBJE`), not free-text mentions inside deceased individuals' notes.
+- **Free-text privacy:** Consistent with Stages 1–4, privacy filtering operates on structured records (`INDI`, `FAM`, `OBJE`), not free-text mentions inside deceased individuals' notes. Use [Stage 6 — Data Quality Toolbox](stage-6.md) (`privacy-risk` sniffer) to review free-text notes before public sharing.

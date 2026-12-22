@@ -284,6 +284,7 @@ export interface LocaleStrings {
     navFullscreen: string;
     navPrint: string;
     navClose: string;
+    navControlsLabel: string;
     overviewTitle: string;
     keyboardHint: string;
     slideCounter: (current: number, total: number) => string;
@@ -707,6 +708,7 @@ const EN_LOCALE: LocaleStrings = {
     navFullscreen: 'Fullscreen',
     navPrint: 'Print / PDF',
     navClose: 'Close',
+    navControlsLabel: 'Slide controls',
     overviewTitle: 'Slide Overview',
     keyboardHint: 'Arrow keys / Space to navigate · O for overview · F for fullscreen',
     slideCounter: (current, total) => `${current} / ${total}`,
@@ -1194,6 +1196,7 @@ const DA_LOCALE: LocaleStrings = {
     navFullscreen: 'Fuld skærm',
     navPrint: 'Udskriv / PDF',
     navClose: 'Luk',
+    navControlsLabel: 'Slide-styring',
     overviewTitle: 'Slideoversigt',
     keyboardHint: 'Piletaster / Mellemrum for at navigere · O for oversigt · F for fuld skærm',
     slideCounter: (current, total) => `${current} / ${total}`,

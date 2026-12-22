@@ -67,6 +67,14 @@ describe('TS-STAGE5-SLIDES — Stage 5 Slide Decks & Branch Stories', () => {
     }
     assert.equal(deck.slides[deck.slides.length - 1].kind, 'colophon');
 
+    // Deck with zero sources must omit the sources slide completely
+    const noSrcModel = buildSyntheticModel('redact');
+    noSrcModel.sources = {};
+    for (const ind of Object.values(noSrcModel.individuals)) ind.sources = [];
+    for (const fam of Object.values(noSrcModel.families)) fam.sources = [];
+    const noSrcDeck = buildSlideDeck(noSrcModel, { mode: 'highlights', lang: 'en' });
+    assert.equal(noSrcDeck.slides.some((s) => s.kind === 'sources'), false);
+
     const html = renderSlideDeckHtml(deck);
     assert.match(html, /<svg[\s>]/);
     assert.match(html, /data-chart-type="fan"/);
@@ -137,10 +145,12 @@ describe('TS-STAGE5-SLIDES — Stage 5 Slide Decks & Branch Stories', () => {
     assert.match(enHtml, /<html lang="en">/);
     assert.match(enHtml, /Family History Highlights/);
     assert.match(enHtml, /Print \/ PDF/);
+    assert.match(enHtml, /aria-label="Slide controls"/);
 
     assert.match(daHtml, /<html lang="da">/);
     assert.match(daHtml, /Slægtshistoriens højdepunkter/);
     assert.match(daHtml, /Udskriv \/ PDF/);
+    assert.match(daHtml, /aria-label="Slide-styring"/);
     assert.match(daHtml, /Nulevende/);
   });
 
@@ -155,6 +165,9 @@ describe('TS-STAGE5-SLIDES — Stage 5 Slide Decks & Branch Stories', () => {
       assert.match(html, /ArrowLeft/);
       assert.match(html, /hashchange/);
       assert.match(html, /#slide-/);
+      assert.match(html, /id="btn-overview"/);
+      assert.match(html, /id="overview-overlay"/);
+      assert.match(html, /id="btn-fullscreen"/);
     }
   });
 
