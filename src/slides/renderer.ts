@@ -439,7 +439,7 @@ export function renderSlideDeckHtml(deck: SlideDeck): string {
 ${slidesHtml}
 </main>
 <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
-<nav class="toolbar" aria-label="Slide controls">
+<nav class="toolbar" aria-label="${escapeHtml(locale.slides.navControlsLabel)}">
   <div class="toolbar-group">
     <button type="button" id="btn-prev">${escapeHtml(locale.slides.navPrev)}</button>
     <span id="slide-counter">${escapeHtml(locale.slides.slideCounter(1, total))}</span>
