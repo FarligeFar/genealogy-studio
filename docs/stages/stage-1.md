@@ -4,7 +4,7 @@
 
 ## Summary
 
-Stage 1 establishes the TypeScript (Node.js ESM) foundation and produces `output/model.json` and `output/report.md` from a UTF-8 GEDCOM 5.5.1 export.
+Stage 1 establishes the TypeScript (Node.js ESM) foundation and produces `output/model.json` and `output/report.md` from a GEDCOM 5.5 / 5.5.1 / 7.0 (`.ged`) export (plain UTF-8 or legacy-encoded text; `.gedz` archives, `SCHMA` definitions, and `FAMC.PEDI` are not unpacked explicitly).
 
 ## Implemented Capabilities
 

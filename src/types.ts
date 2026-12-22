@@ -169,6 +169,8 @@ export interface TreeMeta {
   file?: string;
   /** Basename of the input `.ged` file processed by Stage 1. */
   inputFile?: string;
+  /** SHA-256 hex digest of the raw input `.ged` bytes for reproducibility. */
+  inputSha256?: string;
   privacyMode: PrivacyMode;
   customFields: Record<string, string[]>;
 }

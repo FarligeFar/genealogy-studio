@@ -4,7 +4,7 @@
 
 ## Overview
 
-Genealogy Studio transforms a raw GEDCOM 5.5 / 5.5.1 (`.ged`) export—supporting UTF-8 and legacy encodings (UTF-16, Windows-1252, ANSEL), European/Unicode characters, and vendor custom tags—into a normalized JSON model and a suite of presentable outputs across six stages:
+Genealogy Studio transforms a raw GEDCOM 5.5 / 5.5.1 / 7.0 (`.ged`) export—supporting UTF-8 and legacy encodings (UTF-16, Windows-1252, ANSEL), European/Unicode characters, date phrases, and vendor custom tags (plain `.ged` text; `.gedz` archives, `SCHMA` definitions, and `FAMC.PEDI` are not unpacked explicitly)—into a normalized JSON model and a suite of presentable outputs across six stages:
 
 | Stage | Purpose | Status | Details |
 | --- | --- | --- | --- |

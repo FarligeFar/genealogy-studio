@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -77,6 +78,7 @@ function main(): void {
     maxLivingAge,
   });
   filteredModel.meta.inputFile = basename(inputPath);
+  filteredModel.meta.inputSha256 = createHash('sha256').update(rawBytes).digest('hex');
 
   const quality = analyzeTreeQuality(filteredModel, referenceYear);
   const reportMd = renderQualityReport(filteredModel, quality, {

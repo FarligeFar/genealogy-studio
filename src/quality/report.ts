@@ -76,6 +76,7 @@ export function renderQualityMarkdown(
   lines.push(`| ${q.kpiSources} | ${report.baseline.stats.sourcesCount} |`);
   lines.push(`| ${q.kpiEventsWithoutSource} | ${report.completeness.eventsWithoutSource} |`);
   lines.push(`| ${q.kpiFamiliesWithoutSource} | ${report.completeness.familiesWithoutSource} |`);
+  lines.push(`| ${q.kpiCitationsWithoutLocator} | ${report.completeness.citationsWithoutLocator} |`);
   lines.push(`| ${q.kpiDisconnectedComponents} | ${report.completeness.disconnectedComponents} |`);
   lines.push('');
 
@@ -303,6 +304,7 @@ export function renderQualityHtml(
     { label: q.kpiDisconnectedComponents, value: report.completeness.disconnectedComponents, tone: '', action: { kind: 'code', value: 'disconnected_island' } },
     { label: q.kpiEventsWithoutSource, value: report.completeness.eventsWithoutSource, tone: 'kpi-static' },
     { label: q.kpiFamiliesWithoutSource, value: report.completeness.familiesWithoutSource, tone: 'kpi-static' },
+    { label: q.kpiCitationsWithoutLocator, value: report.completeness.citationsWithoutLocator, tone: '', action: { kind: 'code', value: 'citation_missing_locator' } },
   ];
 
   const kpiHtml = kpiCards

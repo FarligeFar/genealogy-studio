@@ -40,6 +40,11 @@
  *   TC-QUAL-10 : Full Danish localization (lang: 'da') translates finding
  *                detail, suggestion, evidence, refs, GEDCOM dates, codeLabels,
  *                and Markdown sections with zero English sentence leaks.
+ *   TC-QUAL-11 : Stage 6.1 scientific checks distinguish conflicting vital
+ *                assertions from identical duplicates, flag citations missing
+ *                a page/locator, catch alternate-name/media-place/source-title/
+ *                non-posthumous EVEN blind spots, and propagate SHA-256 + CLI
+ *                reproducibility metadata.
  * ============================================================================
  */
 
@@ -449,8 +454,7 @@ describe('TS-STAGE6-QUALITY — Stage 6 Data Quality Toolbox', () => {
     assert.ok(codes.has('living_but_too_old'));
     assert.ok(codes.has('fact_before_birth'));
     assert.ok(codes.has('fact_after_death'));
-    assert.ok(codes.has('multiple_birth_facts'));
-    assert.ok(codes.has('multiple_death_facts'));
+    assert.ok(codes.has('conflicting_vital_dates'));
     assert.ok(codes.has('suffix_in_given_name'));
     assert.ok(codes.has('inconsistent_name_casing'));
     assert.ok(codes.has('place_looks_like_date'));
@@ -671,5 +675,67 @@ describe('TS-STAGE6-QUALITY — Stage 6 Data Quality Toolbox', () => {
     const emptyModel = makeBaseModel();
     const emptyMd = renderQualityMarkdown(runQualityToolbox(emptyModel, { lang: 'da' }), { lang: 'da' });
     assert.match(emptyMd, /Ingen fund matcher/);
+  });
+
+  it('TC-QUAL-11: handles conflicting vitals, missing citation locators, blind spots, and SHA-256 metadata', () => {
+    const model = makeBaseModel();
+    model.meta.inputSha256 = 'abc123def456';
+    model.sources.S1 = {
+      id: 'S1',
+      xref: 'S1',
+      title: '<b>Church Book</b>',
+      mediaIds: [],
+      noteIds: [],
+      inlineNotes: [],
+      customFields: {},
+    };
+    model.media.M1 = {
+      id: 'M1',
+      place: 'Aarhus, Denmark',
+      notes: [],
+      customFields: {},
+    };
+    model.media.M2 = {
+      id: 'M2',
+      place: 'Aarhuss, Denmark',
+      notes: [],
+      customFields: {},
+    };
+    model.individuals.I1 = makeIndi({
+      id: 'I1',
+      names: [
+        { full: 'Hans Jensen', given: 'Hans', surname: 'Jensen', notes: [], sources: [] },
+        { full: 'Hans (Alt', notes: [], sources: [] },
+      ],
+      birth: { tag: 'BIRT', date: { raw: '1880', kind: 'exact', calendar: 'GREGORIAN', year: 1880 }, notes: [], sources: [], mediaIds: [] },
+      death: { tag: 'DEAT', date: { raw: '1940', kind: 'exact', calendar: 'GREGORIAN', year: 1940 }, notes: [], sources: [], mediaIds: [] },
+      sources: [{ sourceId: 'S1', notes: [] }], // missing page locator
+      events: [
+        // Identical duplicate BIRT -> multiple_birth_facts
+        { tag: 'BIRT', date: { raw: '1880', kind: 'exact', calendar: 'GREGORIAN', year: 1880 }, notes: [], sources: [], mediaIds: [] },
+        // Conflicting Alternate Death -> conflicting_vital_dates
+        { tag: 'EVEN', type: 'Alternate Death', date: { raw: '1942', kind: 'exact', calendar: 'GREGORIAN', year: 1942 }, notes: [], sources: [], mediaIds: [] },
+        // Non-posthumous Danish EVEN after death -> fact_after_death
+        { tag: 'EVEN', type: 'Folketælling', date: { raw: '1945', kind: 'exact', calendar: 'GREGORIAN', year: 1945 }, notes: [], sources: [], mediaIds: [] },
+      ],
+    });
+
+    const report = runQualityToolbox(model, {
+      lang: 'en',
+      referenceYear: 2026,
+      cliArgs: ['--lang', 'en'],
+    });
+    const codes = new Set(report.findings.map((f) => f.code));
+
+    assert.equal(report.meta.inputSha256, 'abc123def456');
+    assert.deepEqual(report.meta.cliArgs, ['--lang', 'en']);
+    assert.equal(report.completeness.citationsWithoutLocator, 1);
+    assert.ok(codes.has('citation_missing_locator'));
+    assert.ok(codes.has('multiple_birth_facts'));
+    assert.ok(codes.has('conflicting_vital_dates'));
+    assert.ok(codes.has('fact_after_death'));
+    assert.ok(codes.has('alt_name_anomaly'));
+    assert.ok(codes.has('embedded_html'));
+    assert.ok(codes.has('fuzzy_place_typo_d1'));
   });
 });

@@ -103,6 +103,7 @@ function main(): void {
     minSeverity,
     maxItems,
     fuzzyDistance,
+    cliArgs: process.argv.slice(2),
   });
 
   const outDir = resolve(values['out-dir']);
